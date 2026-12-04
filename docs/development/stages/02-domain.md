@@ -25,8 +25,8 @@ listed value constraints in SQLite, not only in application validation.
 - languages: id, code (unique), label, direction (`rtl` or `ltr`).
 - books: id, title, slug (unique), language_id? → languages,
   created_by_user_id? → users, isbn?, description?, keywords?,
-  status (`draft` or `published`, default `draft`), allow_comments (boolean),
-  view_count (nonnegative, default 0), created_at?, updated_at?.
+  status (`draft` or `published`, default `draft`), allow_comments (boolean,
+  default `false`), view_count (nonnegative, default 0), created_at?, updated_at?.
 - people: id, name. Do not make names unique.
 - book_person: book_id → books, person_id → people,
   role (`author` or `translator`), sort_order (nonnegative, default 0).
@@ -84,7 +84,8 @@ rollback, or tests that migrate against the project's
 be verified, stop before running the tests.
 
 Write tests that verify migrations apply and roll back in the disposable
-database. Test one cover per book, multiple gallery images, valid pivot roles
+database. Test that a book created without `allow_comments` defaults to
+`false`. Test one cover per book, multiple gallery images, valid pivot roles
 and unique pivot keys, case-insensitive account uniqueness, multiple NULL
 emails, nullable legacy passwords, invalid status and counter rejection,
 and the foreign-key delete rules.
