@@ -33,7 +33,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private catalogue assets are served only through the
+            // application's book media routes, which enforce visibility,
+            // ownership, path containment and download-format rules.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

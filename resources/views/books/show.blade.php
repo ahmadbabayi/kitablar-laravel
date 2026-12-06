@@ -1,0 +1,103 @@
+@extends('layouts.app')
+
+@section('title', $book->title.' — Kitablar')
+
+@section('content')
+    <nav class="mb-6 text-sm" aria-label="Breadcrumb">
+        <a href="{{ route('books.index') }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">
+            Catalogue
+        </a>
+        <span class="mx-2 text-stone-400" aria-hidden="true">/</span>
+        <span class="text-stone-600 dark:text-stone-400">{{ $book->title }}</span>
+    </nav>
+
+    <article dir="{{ $book->direction() }}" lang="{{ $book->htmlLang() }}" class="grid gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        <div class="mx-auto w-full max-w-xs lg:mx-0">
+            @include('books.partials.cover', ['book' => $book, 'thumbnail' => false, 'alt' => $book->title.' cover'])
+        </div>
+
+        <div class="min-w-0">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{{ $book->title }}</h1>
+
+            <dl class="mt-6 grid gap-4 sm:grid-cols-2">
+                @if ($book->authors->isNotEmpty())
+                    <div>
+                        <dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Authors</dt>
+                        <dd class="mt-1">{{ $book->authors->pluck('name')->join(', ') }}</dd>
+                    </div>
+                @endif
+
+                @if ($book->translators->isNotEmpty())
+                    <div>
+                        <dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Translators</dt>
+                        <dd class="mt-1">{{ $book->translators->pluck('name')->join(', ') }}</dd>
+                    </div>
+                @endif
+
+                @if ($book->language)
+                    <div>
+                        <dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Language</dt>
+                        <dd class="mt-1">{{ $book->language->label }}</dd>
+                    </div>
+                @endif
+
+                @if ($book->isbn)
+                    <div>
+                        <dt class="text-sm font-medium text-stone-500 dark:text-stone-400">ISBN</dt>
+                        <dd class="mt-1">{{ $book->isbn }}</dd>
+                    </div>
+                @endif
+            </dl>
+
+            @if ($book->tags->isNotEmpty())
+                <div class="mt-6">
+                    <h2 class="text-sm font-medium text-stone-500 dark:text-stone-400">Tags</h2>
+                    <ul role="list" class="mt-2 flex flex-wrap gap-2">
+                        @foreach ($book->tags as $tag)
+                            <li class="rounded-full border border-stone-200 bg-white px-3 py-1 text-sm dark:border-stone-700 dark:bg-stone-900">
+                                {{ $tag->name }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @if ($book->description)
+                <section class="mt-8" aria-labelledby="description-heading">
+                    <h2 id="description-heading" class="text-lg font-semibold">Description</h2>
+                    <p class="mt-2 whitespace-pre-line leading-relaxed text-stone-700 dark:text-stone-300">{{ $book->description }}</p>
+                </section>
+            @endif
+
+            @php
+                $downloads = $book->files->filter(fn ($file) => $file->isDownloadable())->values();
+            @endphp
+
+            <section class="mt-8" aria-labelledby="downloads-heading">
+                <h2 id="downloads-heading" class="text-lg font-semibold">Downloads</h2>
+
+                @if ($downloads->isEmpty())
+                    <p class="mt-2 text-stone-600 dark:text-stone-400">
+                        No downloadable formats are available for this book.
+                    </p>
+                @else
+                    <ul role="list" class="mt-3 divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
+                        @foreach ($downloads as $file)
+                            <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                                <span class="min-w-0 break-words text-sm">
+                                    {{ $file->original_name }}
+                                </span>
+                                <a
+                                    href="{{ route('books.files.download', [$book->slug, $file->id]) }}"
+                                    class="inline-flex items-center rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                                >
+                                    Download {{ strtoupper($file->format) }}
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        </div>
+    </article>
+@endsection
