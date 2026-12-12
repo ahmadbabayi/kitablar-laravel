@@ -19,7 +19,15 @@
     </style>
 </head>
 <body>
-    <div id="viewer" aria-label="Book content"></div>
+    <div id="viewer" aria-label="Book content">
+        <iframe
+            id="reader-chapter"
+            title="Book chapter"
+            sandbox=""
+            referrerpolicy="no-referrer"
+            style="width: 100%; height: 100%; border: 0; background: transparent;"
+        ></iframe>
+    </div>
     <p id="reader-status" aria-live="polite"></p>
     <div id="reader-error" role="alert">
         <p>This EPUB could not be opened in the browser.</p>

@@ -1,20 +1,23 @@
 /*
  * Kitablar EPUB reader bridge.
  *
- * This file runs inside a sandboxed (opaque-origin) iframe. It uses epub.js
- * to render the book into its own nested iframe and never inserts imported
- * book HTML into the application document. Book scripts are disabled and
- * each rendered document is sanitised and given a restrictive CSP.
+ * This file runs inside a sandboxed (opaque-origin) iframe. The outer frame
+ * must never reach into a nested document, so epub.js is used only to open
+ * the archive and load chapters. Each chapter is sanitised here, before it is
+ * inserted into a separate sandboxed chapter iframe via srcdoc. Navigation is
+ * managed by this reader, and relative resources are resolved to controlled
+ * data: URLs from the EPUB archive.
  */
 (function () {
     'use strict';
 
     var configElement = document.getElementById('reader-config');
     var viewer = document.getElementById('viewer');
+    var chapterFrame = document.getElementById('reader-chapter');
     var statusElement = document.getElementById('reader-status');
     var errorElement = document.getElementById('reader-error');
 
-    if (!configElement || !viewer || typeof window.ePub !== 'function') {
+    if (!configElement || !viewer || !chapterFrame || typeof window.ePub !== 'function') {
         showError();
         return;
     }
@@ -29,7 +32,13 @@
     }
 
     var direction = config.direction === 'rtl' ? 'rtl' : 'ltr';
-    var rendition;
+    var language = document.documentElement.lang || 'en';
+    var book;
+    var sections = [];
+    var requestedIndex = 0;
+    var currentIndex = -1;
+    var renderToken = 0;
+    var pendingLocation = false;
     var ready = false;
     var timeoutId = window.setTimeout(function () {
         if (!ready) {
@@ -37,47 +46,45 @@
         }
     }, 20000);
 
+    var chapterCsp = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; "
+        + "font-src data:; media-src data:; script-src 'none'; connect-src 'none'; "
+        + "form-action 'none'; base-uri 'none'; frame-src 'none'";
+    var readerCss = 'html{color-scheme:light dark;}'
+        + 'body{margin:0;padding:1.5rem;line-height:1.6;background:transparent;color:#1c1917;'
+        + 'font-family:ui-serif,Georgia,serif;overflow-wrap:break-word;}'
+        + 'img,svg{max-width:100%;height:auto;}'
+        + '@media (prefers-color-scheme:dark){body{color:#f5f5f4;}}';
+
     try {
-        var book = window.ePub(config.epubUrl, {
+        book = window.ePub(config.epubUrl, {
             openAs: 'epub',
+            replacements: 'base64',
             allowScriptedContent: false,
             allowPopups: false
         });
 
         book.on('openFailed', showError);
 
-        rendition = book.renderTo(viewer, {
-            width: '100%',
-            height: '100%',
-            flow: 'paginated',
-            manager: 'default',
-            allowScriptedContent: false,
-            allowPopups: false,
-            defaultDirection: direction
-        });
-
-        rendition.on('displayError', showError);
-        rendition.hooks.content.register(sanitizeContents);
-
-        rendition.on('relocated', function (location) {
-            var displayed = location && location.start && location.start.displayed;
-            var page = displayed && displayed.page ? displayed.page : ((location && location.start && location.start.index) || 0) + 1;
-            var total = displayed && displayed.total ? displayed.total : 0;
-
-            postToParent({
-                type: 'reader:location',
-                page: page,
-                total: total,
-                atStart: !!(location && location.atStart),
-                atEnd: !!(location && location.atEnd)
+        book.opened.then(function () {
+            book.spine.each(function (section) {
+                if (section.linear) {
+                    sections.push(section);
+                }
             });
-        });
 
-        rendition.display().then(function () {
-            ready = true;
-            window.clearTimeout(timeoutId);
-            postToParent({ type: 'reader:ready' });
-            statusElement.textContent = 'Book loaded';
+            if (!sections.length) {
+                book.spine.each(function (section) {
+                    sections.push(section);
+                });
+            }
+
+            if (!sections.length) {
+                showError();
+                return;
+            }
+
+            chapterFrame.addEventListener('load', onChapterLoad);
+            display(0);
         }).catch(showError);
     } catch (error) {
         showError();
@@ -88,94 +95,284 @@
             return;
         }
 
-        if (!rendition) {
-            return;
-        }
-
         if (event.data.type === 'reader:prev') {
-            rendition.prev().catch(function () {});
+            go(-1);
         } else if (event.data.type === 'reader:next') {
-            rendition.next().catch(function () {});
+            go(1);
         }
     });
 
     document.addEventListener('keydown', function (event) {
-        if (!rendition || event.altKey || event.ctrlKey || event.metaKey) {
+        if (event.altKey || event.ctrlKey || event.metaKey) {
             return;
         }
 
         if (event.key === 'ArrowLeft') {
             event.preventDefault();
-            (direction === 'rtl' ? rendition.next() : rendition.prev()).catch(function () {});
+            go(direction === 'rtl' ? 1 : -1);
         } else if (event.key === 'ArrowRight') {
             event.preventDefault();
-            (direction === 'rtl' ? rendition.prev() : rendition.next()).catch(function () {});
+            go(direction === 'rtl' ? -1 : 1);
         }
     });
 
-    function sanitizeContents(contents) {
-        var doc = contents && contents.document;
+    function go(delta) {
+        var next = requestedIndex + delta;
 
-        if (!doc) {
+        if (next < 0 || next >= sections.length) {
             return;
         }
 
-        // Remove active content and anything that could load remote resources.
-        doc.querySelectorAll('script, iframe, frame, object, embed, applet, form, base, link, audio, video, source, track').forEach(function (node) {
-            node.remove();
-        });
+        display(next);
+    }
 
-        doc.querySelectorAll('*').forEach(function (element) {
-            Array.prototype.slice.call(element.attributes).forEach(function (attribute) {
-                var name = attribute.name.toLowerCase();
-                var value = String(attribute.value || '');
+    function display(index) {
+        if (!sections.length || index < 0 || index >= sections.length) {
+            return;
+        }
 
-                if (name.indexOf('on') === 0) {
-                    element.removeAttribute(attribute.name);
-                    return;
-                }
+        requestedIndex = index;
 
-                if (name === 'src' || name === 'href' || name === 'xlink:href' || name === 'poster' || name === 'action') {
-                    if (/^\s*(javascript|vbscript|data:text\/html)/i.test(value) || /^\s*(https?:)?\/\//i.test(value)) {
-                        element.removeAttribute(attribute.name);
-                    }
-                }
+        var section = sections[index];
+        var token = ++renderToken;
 
-                if (name === 'style' && /url\s*\(\s*['"]?\s*(https?:)?\/\//i.test(value)) {
-                    element.removeAttribute(attribute.name);
-                }
-            });
+        loadChapterMarkup(section).then(function (markup) {
+            if (token !== renderToken) {
+                return;
+            }
 
-            if (element.tagName && element.tagName.toLowerCase() === 'style' && /@import|url\s*\(\s*['"]?\s*(https?:)?\/\//i.test(element.textContent || '')) {
-                element.remove();
+            currentIndex = index;
+            pendingLocation = true;
+            chapterFrame.srcdoc = buildChapterDocument(markup);
+        }).catch(function () {
+            if (token === renderToken) {
+                showError();
             }
         });
+    }
 
-        // Intercept links so the sandbox cannot navigate to a remote document.
-        var contentWindow = contents.window;
+    function loadChapterMarkup(section) {
+        if (book.archived && book.archive && typeof book.archive.getText === 'function') {
+            return Promise.resolve(book.archive.getText(section.url)).then(function (markup) {
+                if (typeof markup !== 'string' || markup === '') {
+                    throw new Error('Empty chapter');
+                }
 
-        if (contentWindow) {
-            contentWindow.addEventListener('click', function (event) {
-                var link = event.target && event.target.closest ? event.target.closest('a') : null;
+                return book.resources.substitute(markup, section.url);
+            });
+        }
 
-                if (link) {
-                    var href = link.getAttribute('href') || '';
+        return section.render(book.load.bind(book));
+    }
 
-                    if (href.charAt(0) !== '#') {
-                        event.preventDefault();
+    function onChapterLoad() {
+        if (!pendingLocation) {
+            return;
+        }
+
+        pendingLocation = false;
+
+        if (!ready) {
+            ready = true;
+            window.clearTimeout(timeoutId);
+            postToParent({ type: 'reader:ready' });
+            statusElement.textContent = 'Book loaded';
+        }
+
+        postToParent({
+            type: 'reader:location',
+            page: currentIndex + 1,
+            total: sections.length,
+            atStart: currentIndex <= 0,
+            atEnd: currentIndex >= sections.length - 1
+        });
+    }
+
+    function buildChapterDocument(markup) {
+        var parsed;
+
+        try {
+            parsed = new DOMParser().parseFromString(String(markup || ''), 'text/html');
+        } catch (error) {
+            parsed = null;
+        }
+
+        var styles = [];
+
+        if (parsed) {
+            parsed.querySelectorAll('link').forEach(function (link) {
+                var rel = (link.getAttribute('rel') || '').toLowerCase();
+
+                if (rel.split(/\s+/).indexOf('stylesheet') !== -1) {
+                    var css = decodeCssDataUrl(link.getAttribute('href') || '');
+
+                    if (css) {
+                        styles.push(sanitizeCss(css));
                     }
                 }
-            }, true);
+
+                link.remove();
+            });
+
+            parsed.querySelectorAll('style').forEach(function (style) {
+                var css = sanitizeCss(style.textContent || '');
+
+                if (css.trim()) {
+                    styles.push(css);
+                }
+
+                style.remove();
+            });
+
+            parsed.querySelectorAll('script, iframe, frame, frameset, object, embed, applet, form, input, button, select, textarea, base, meta, link, audio, video, source, track, noscript, template').forEach(function (node) {
+                node.remove();
+            });
+
+            parsed.querySelectorAll('*').forEach(sanitizeElement);
         }
 
-        var head = doc.head || doc.documentElement;
+        var body = parsed && parsed.body ? parsed.body.innerHTML : '';
+        var head = '<meta charset="utf-8">'
+            + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            + '<meta http-equiv="Content-Security-Policy" content="' + chapterCsp + '">'
+            + '<style>' + readerCss + '</style>'
+            + styles.map(function (css) {
+                return '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>';
+            }).join('');
 
-        if (head) {
-            var meta = doc.createElement('meta');
-            meta.setAttribute('http-equiv', 'Content-Security-Policy');
-            meta.setAttribute('content', "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data: blob:; media-src data: blob:; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'");
-            head.insertBefore(meta, head.firstChild);
+        return '<!DOCTYPE html><html lang="' + escapeAttribute(language) + '" dir="' + direction + '">'
+            + '<head>' + head + '</head><body>' + body + '</body></html>';
+    }
+
+    function sanitizeElement(element) {
+        var tag = (element.tagName || '').toLowerCase();
+
+        if (tag === 'foreignobject' || tag === 'animate' || tag === 'set' || tag === 'handler') {
+            element.remove();
+            return;
         }
+
+        Array.prototype.slice.call(element.attributes).forEach(function (attribute) {
+            var name = attribute.name.toLowerCase();
+            var value = String(attribute.value || '');
+
+            if (name.indexOf('on') === 0 || name === 'srcdoc' || name === 'xml:base') {
+                element.removeAttribute(attribute.name);
+                return;
+            }
+
+            if (name === 'style') {
+                var css = sanitizeCss(value);
+
+                if (css.trim()) {
+                    element.setAttribute(attribute.name, css);
+                } else {
+                    element.removeAttribute(attribute.name);
+                }
+
+                return;
+            }
+
+            if (name !== 'src' && name !== 'href' && name !== 'xlink:href' && name !== 'poster' && name !== 'action' && name !== 'formaction' && name !== 'background' && name !== 'srcset') {
+                return;
+            }
+
+            if (name === 'srcset') {
+                element.removeAttribute(attribute.name);
+                return;
+            }
+
+            if ((name === 'href' || name === 'xlink:href') && value.charAt(0) === '#') {
+                return;
+            }
+
+            if (tag === 'a' || !isSafeResourceUrl(value)) {
+                element.removeAttribute(attribute.name);
+            }
+        });
+    }
+
+    function sanitizeCss(css) {
+        return String(css || '')
+            .replace(/@import[\s\S]*?(;|$)/gi, '')
+            .replace(/expression\s*\([^)]*\)/gi, '')
+            .replace(/behavior\s*:[^;}]*/gi, '')
+            .replace(/-moz-binding\s*:[^;}]*/gi, '')
+            .replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, function (match, quote, url) {
+                url = String(url || '').trim();
+
+                if (url.charAt(0) === '#' || /^data:(image|font|audio|video)\//i.test(url)
+                    || /^data:application\/(font|vnd\.ms-fontobject|x-font)/i.test(url)) {
+                    return match;
+                }
+
+                return 'none';
+            });
+    }
+
+    function isSafeResourceUrl(value) {
+        var url = String(value || '').trim();
+
+        if (url.charAt(0) === '#') {
+            return true;
+        }
+
+        if (/^data:image\/[a-z0-9.+-]+[;,]/.test(url)) {
+            return true;
+        }
+
+        if (/^data:(font|audio|video)\/[a-z0-9.+-]+[;,]/.test(url)) {
+            return true;
+        }
+
+        return /^data:application\/(font|vnd\.ms-fontobject|x-font)[a-z0-9.+-]*[;,]/.test(url);
+    }
+
+    function decodeCssDataUrl(href) {
+        var match = /^data:text\/css(?:;charset=[^;,]+)?;base64,(.*)$/i.exec(href);
+
+        if (match) {
+            try {
+                return decodeBase64Utf8(match[1]);
+            } catch (error) {
+                return '';
+            }
+        }
+
+        match = /^data:text\/css(?:;charset=[^;,]+)?,(.*)$/i.exec(href);
+
+        if (match) {
+            try {
+                return decodeURIComponent(match[1]);
+            } catch (error) {
+                return '';
+            }
+        }
+
+        return '';
+    }
+
+    function decodeBase64Utf8(value) {
+        var binary = window.atob(value);
+        var bytes = new Uint8Array(binary.length);
+
+        for (var index = 0; index < binary.length; index += 1) {
+            bytes[index] = binary.charCodeAt(index);
+        }
+
+        return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function escapeAttribute(value) {
+        return String(value || '').replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[character];
+        });
     }
 
     function postToParent(message) {
