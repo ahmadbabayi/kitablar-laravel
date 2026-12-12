@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Book;
+use App\Models\Language;
+use App\Services\Admin\AuditLogger;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class BookController extends Controller
+{
+    public function __construct(private readonly AuditLogger $audit)
+    {
+    }
+
+    public function index(Request $request): View
+    {
+        $status = $request->query('status');
+        $status = is_string($status) ? $status : null;
+
+        $query = in_array($status, ['published', 'draft', 'deleted'], true) && $status === 'deleted'
+            ? Book::onlyTrashed()
+            : Book::query();
+
+        if ($status === 'published' || $status === 'draft') {
+            $query->where('status', $status);
+        }
+
+        if ($request->query('featured') === '1') {
+            $query->where('featured', true);
+        }
+
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
+
+        if ($search !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+            $pattern = '%'.$escaped.'%';
+
+            $query->where(function ($builder) use ($pattern): void {
+                $builder->whereRaw("books.title LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("books.slug LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("books.isbn LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        $books = $query
+            ->with(['language', 'authors'])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->appends($request->query());
+
+        return view('admin.books.index', [
+            'books' => $books,
+            'search' => $search,
+            'status' => $status,
+            'featured' => $request->query('featured') === '1',
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.books.create', [
+            'book' => new Book(['status' => 'draft', 'allow_comments' => false]),
+            'languages' => $this->languages(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $data['created_by_user_id'] = $request->user()->id;
+        $data['featured'] = false;
+
+        $book = Book::query()->create($data);
+
+        $this->audit->record('book.created', $book, ['status' => $book->status]);
+
+        return redirect()
+            ->route('admin.books.show', $book->id)
+            ->with('status', 'Book created.');
+    }
+
+    public function show(int $book): View
+    {
+        $record = Book::withTrashed()
+            ->with(['language', 'authors', 'translators', 'tags', 'files', 'images', 'cover'])
+            ->findOrFail($book);
+
+        return view('admin.books.show', ['book' => $record]);
+    }
+
+    public function edit(Book $book): View
+    {
+        return view('admin.books.edit', [
+            'book' => $book,
+            'languages' => $this->languages(),
+        ]);
+    }
+
+    public function update(Request $request, Book $book): RedirectResponse
+    {
+        $data = $this->validated($request, $book);
+        $oldStatus = $book->status;
+
+        $book->update($data);
+
+        $this->audit->record('book.updated', $book, ['status' => $book->status]);
+
+        if ($oldStatus !== $book->status) {
+            $this->audit->record(
+                $book->status === 'published' ? 'book.published' : 'book.unpublished',
+                $book
+            );
+        }
+
+        return redirect()
+            ->route('admin.books.show', $book->id)
+            ->with('status', 'Book updated.');
+    }
+
+    public function confirmDelete(Book $book): View
+    {
+        $book->loadCount(['files', 'images']);
+
+        return view('admin.books.delete', ['book' => $book]);
+    }
+
+    public function destroy(Book $book): RedirectResponse
+    {
+        $book->delete();
+
+        $this->audit->record('book.deleted', $book, [
+            'files' => $book->files()->count(),
+            'images' => $book->images()->count(),
+        ]);
+
+        return redirect()
+            ->route('admin.books.index')
+            ->with('status', 'Book moved to the recoverable deleted list. Attached files and images were not purged.');
+    }
+
+    public function restore(int $book): RedirectResponse
+    {
+        $record = Book::onlyTrashed()->findOrFail($book);
+        $record->restore();
+
+        $this->audit->record('book.restored', $record);
+
+        return redirect()
+            ->route('admin.books.show', $record->id)
+            ->with('status', 'Book restored.');
+    }
+
+    public function publish(Book $book): RedirectResponse
+    {
+        $book->update(['status' => 'published']);
+        $this->audit->record('book.published', $book);
+
+        return back()->with('status', 'Book published.');
+    }
+
+    public function unpublish(Book $book): RedirectResponse
+    {
+        $book->update(['status' => 'draft']);
+        $this->audit->record('book.unpublished', $book);
+
+        return back()->with('status', 'Book unpublished.');
+    }
+
+    public function feature(Book $book): RedirectResponse
+    {
+        $book->update(['featured' => true]);
+        $this->audit->record('book.featured', $book);
+
+        return back()->with('status', 'Book featured.');
+    }
+
+    public function unfeature(Book $book): RedirectResponse
+    {
+        $book->update(['featured' => false]);
+        $this->audit->record('book.unfeatured', $book);
+
+        return back()->with('status', 'Book removed from featured selections.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, ?Book $book = null): array
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'not_regex:/[\/\\\\?#\s]/u', Rule::unique('books', 'slug')->ignore($book?->id)],
+            'language_id' => ['nullable', 'integer', 'exists:languages,id'],
+            'isbn' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'keywords' => ['nullable', 'string', 'max:1000'],
+            'status' => ['required', Rule::in(['draft', 'published'])],
+            'allow_comments' => ['sometimes', 'boolean'],
+        ]);
+
+        $data['allow_comments'] = $request->boolean('allow_comments');
+
+        if (($data['slug'] ?? '') === '') {
+            $base = Str::slug($data['title']);
+            $data['slug'] = $base !== '' ? $base : 'book-'.Str::lower(Str::random(10));
+
+            $suffix = 2;
+
+            while (Book::withTrashed()->where('slug', $data['slug'])->exists()) {
+                $data['slug'] = (($base !== '' ? $base : 'book').'-'.$suffix);
+                $suffix++;
+            }
+        }
+
+        return $data;
+    }
+
+    private function languages()
+    {
+        return Language::query()->orderBy('label')->orderBy('code')->get();
+    }
+}

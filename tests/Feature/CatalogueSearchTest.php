@@ -31,7 +31,7 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'searchable-book',
         ]);
 
-        $response = $this->get('/?q='.urlencode('Searchable Book'));
+        $response = $this->get('/books?q='.urlencode('Searchable Book'));
 
         $response->assertOk();
         $response->assertSee('for="catalogue-search"', false);
@@ -66,17 +66,17 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'delta-book',
         ]);
 
-        $this->get('/?q=Alpha')
+        $this->get('/books?q=Alpha')
             ->assertOk()
             ->assertSee('Alpha Title')
             ->assertDontSee('Beta Book');
 
-        $this->get('/?q=Beta')
+        $this->get('/books?q=Beta')
             ->assertOk()
             ->assertSee('Beta Book')
             ->assertDontSee('Alpha Title');
 
-        $this->get('/?q=Gamma')
+        $this->get('/books?q=Gamma')
             ->assertOk()
             ->assertSee('Gamma Book')
             ->assertDontSee('Alpha Title');
@@ -99,15 +99,15 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'az-latin-book',
         ]);
 
-        $this->get('/?q='.urlencode('کاروان'))
+        $this->get('/books?q='.urlencode('کاروان'))
             ->assertOk()
             ->assertSee('کاروان حجاز');
 
-        $this->get('/?q='.urlencode('آذربایجان'))
+        $this->get('/books?q='.urlencode('آذربایجان'))
             ->assertOk()
             ->assertSee('آذربایجان دیلی');
 
-        $this->get('/?q='.urlencode('Azərbaycan'))
+        $this->get('/books?q='.urlencode('Azərbaycan'))
             ->assertOk()
             ->assertSee('Azərbaycan dili');
     }
@@ -129,15 +129,15 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'madda-book',
         ]);
 
-        $this->get('/?q='.urlencode('əlifba'))
+        $this->get('/books?q='.urlencode('əlifba'))
             ->assertOk()
             ->assertDontSee('Əlifba');
 
-        $this->get('/?q='.urlencode('كتاب'))
+        $this->get('/books?q='.urlencode('كتاب'))
             ->assertOk()
             ->assertDontSee('کتاب فارسی');
 
-        $this->get('/?q='.urlencode('اذربایجان'))
+        $this->get('/books?q='.urlencode('اذربایجان'))
             ->assertOk()
             ->assertDontSee('آذربایجان');
     }
@@ -149,7 +149,7 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'ordinary-book',
         ]);
 
-        $response = $this->get('/?q=%20%20%20');
+        $response = $this->get('/books?q=%20%20%20');
 
         $response->assertOk();
         $response->assertSee('Ordinary Book');
@@ -164,17 +164,17 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'ordinary-book',
         ]);
 
-        $this->get('/?q[]=x')
+        $this->get('/books?q[]=x')
             ->assertOk()
             ->assertSee('Search query must be plain text.')
             ->assertSee('Ordinary Book');
 
-        $this->get('/?q='.str_repeat('a', 101))
+        $this->get('/books?q='.str_repeat('a', 101))
             ->assertOk()
             ->assertSee('Search query must be 100 characters or fewer.')
             ->assertSee('Ordinary Book');
 
-        $this->get('/?q=%FF')
+        $this->get('/books?q=%FF')
             ->assertOk()
             ->assertSee('Search query must be valid UTF-8 text.')
             ->assertSee('Ordinary Book');
@@ -212,29 +212,29 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'bang-other',
         ]);
 
-        $this->get('/?q='.urlencode('%'))
+        $this->get('/books?q='.urlencode('%'))
             ->assertOk()
             ->assertSee('100% Pure')
             ->assertDontSee('100X Pure')
             ->assertDontSee('under_score');
 
-        $this->get('/?q='.urlencode('_'))
+        $this->get('/books?q='.urlencode('_'))
             ->assertOk()
             ->assertSee('under_score')
             ->assertDontSee('underXscore')
             ->assertDontSee('100% Pure');
 
-        $this->get('/?q='.urlencode('100%'))
+        $this->get('/books?q='.urlencode('100%'))
             ->assertOk()
             ->assertSee('100% Pure')
             ->assertDontSee('100X Pure');
 
-        $this->get('/?q='.urlencode('under_'))
+        $this->get('/books?q='.urlencode('under_'))
             ->assertOk()
             ->assertSee('under_score')
             ->assertDontSee('underXscore');
 
-        $bang = $this->get('/?q='.urlencode('Wow!'));
+        $bang = $this->get('/books?q='.urlencode('Wow!'));
 
         $bang->assertOk();
         $bang->assertSee('Wow!');
@@ -249,7 +249,7 @@ class CatalogueSearchTest extends TestCase
             'slug' => 'existing-book',
         ]);
 
-        $response = $this->get('/?q='.urlencode('NoSuchBook'));
+        $response = $this->get('/books?q='.urlencode('NoSuchBook'));
 
         $response->assertOk();
         $response->assertSee('No books matched');
@@ -268,7 +268,7 @@ class CatalogueSearchTest extends TestCase
         $this->attachAuthor($bookId, $person);
         $this->attachTranslator($bookId, $person);
 
-        $response = $this->get('/?q='.urlencode('Duplicate'));
+        $response = $this->get('/books?q='.urlencode('Duplicate'));
 
         $response->assertOk();
         $this->assertSame(1, $response->viewData('books')->total());
@@ -288,7 +288,7 @@ class CatalogueSearchTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $response = $this->get('/?q='.urlencode('Match'));
+        $response = $this->get('/books?q='.urlencode('Match'));
 
         $response->assertOk();
         $response->assertSee('Visible Match');
@@ -305,7 +305,7 @@ class CatalogueSearchTest extends TestCase
             ]);
         }
 
-        $first = $this->get('/?q='.urlencode('Match'));
+        $first = $this->get('/books?q='.urlencode('Match'));
 
         $first->assertOk();
         $first->assertSee('Match 01');
@@ -313,7 +313,7 @@ class CatalogueSearchTest extends TestCase
         $first->assertDontSee('Match 25');
         $first->assertSee('q=Match', false);
 
-        $second = $this->get('/?q=Match&page=2');
+        $second = $this->get('/books?q=Match&page=2');
 
         $second->assertOk();
         $second->assertSee('Match 25');
@@ -333,8 +333,8 @@ class CatalogueSearchTest extends TestCase
 
         $this->attachAuthor($bookId, $this->catalogPerson('Search Author'));
 
-        $this->get('/?q=Search')->assertOk();
-        $this->get('/?q='.urlencode('Search Author'))->assertOk();
+        $this->get('/books?q=Search')->assertOk();
+        $this->get('/books?q='.urlencode('Search Author'))->assertOk();
 
         $this->assertSame(9, (int) DB::table('books')->find($bookId)->view_count);
         $this->assertSame(4, (int) DB::table('book_files')->find($fileId)->download_count);

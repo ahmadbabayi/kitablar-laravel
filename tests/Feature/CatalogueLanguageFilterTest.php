@@ -30,7 +30,7 @@ class CatalogueLanguageFilterTest extends TestCase
         $this->catalogLanguage('az-Latn', 'Azerbaijani (Latin script)', 'ltr');
         $this->catalogLanguage('fa', 'Persian', 'rtl');
 
-        $response = $this->get('/');
+        $response = $this->get('/books');
 
         $response->assertOk();
         $response->assertSee('for="catalogue-language"', false);
@@ -45,7 +45,7 @@ class CatalogueLanguageFilterTest extends TestCase
         $response->assertSee('action="'.route('books.index').'"', false);
         $response->assertDontSee('name="page"', false);
 
-        $selected = $this->get('/?lang=az-Latn');
+        $selected = $this->get('/books?lang=az-Latn');
 
         $selected->assertOk();
         $selected->assertSee('value="az-Latn" selected', false);
@@ -73,7 +73,7 @@ class CatalogueLanguageFilterTest extends TestCase
             'slug' => 'no-language-book',
         ]);
 
-        $arabic = $this->get('/?lang=az-Arab');
+        $arabic = $this->get('/books?lang=az-Arab');
 
         $arabic->assertOk();
         $arabic->assertSee('Arabic Script Book');
@@ -81,7 +81,7 @@ class CatalogueLanguageFilterTest extends TestCase
         $arabic->assertDontSee('No Language Book');
         $this->assertSame(1, $arabic->viewData('books')->total());
 
-        $latin = $this->get('/?lang=az-Latn');
+        $latin = $this->get('/books?lang=az-Latn');
 
         $latin->assertOk();
         $latin->assertSee('Latin Script Book');
@@ -105,7 +105,7 @@ class CatalogueLanguageFilterTest extends TestCase
             'slug' => 'null-language-book',
         ]);
 
-        foreach (['/', '/?lang=', '/?lang=%20'] as $url) {
+        foreach (['/books', '/books?lang=', '/books?lang=%20'] as $url) {
             $response = $this->get($url);
 
             $response->assertOk();
@@ -139,20 +139,20 @@ class CatalogueLanguageFilterTest extends TestCase
             'language_id' => $azArab,
         ]);
 
-        $response = $this->get('/?q=Shared&lang=az-Arab');
+        $response = $this->get('/books?q=Shared&lang=az-Arab');
 
         $response->assertOk();
         $response->assertSee('Shared Match');
         $response->assertDontSee('Other Book');
         $this->assertSame(1, $response->viewData('books')->total());
 
-        $other = $this->get('/?q=Other&lang=az-Arab');
+        $other = $this->get('/books?q=Other&lang=az-Arab');
 
         $other->assertOk();
         $other->assertSee('Other Book');
         $other->assertDontSee('Shared Match');
 
-        $empty = $this->get('/?q=Shared&lang=fa');
+        $empty = $this->get('/books?q=Shared&lang=fa');
 
         $empty->assertOk();
         $empty->assertSee('No books matched');
@@ -176,7 +176,7 @@ class CatalogueLanguageFilterTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $response = $this->get('/?lang=az-Arab');
+        $response = $this->get('/books?lang=az-Arab');
 
         $response->assertOk();
         $response->assertSee('Visible Language Match');
@@ -196,7 +196,7 @@ class CatalogueLanguageFilterTest extends TestCase
             ]);
         }
 
-        $response = $this->get('/?q=Match&lang=unknown');
+        $response = $this->get('/books?q=Match&lang=unknown');
 
         $response->assertOk();
         $response->assertSee('Unknown language filter. Showing all languages.');
@@ -218,13 +218,13 @@ class CatalogueLanguageFilterTest extends TestCase
             'language_id' => $azArab,
         ]);
 
-        $array = $this->get('/?q=Visible&lang[]=az-Arab');
+        $array = $this->get('/books?q=Visible&lang[]=az-Arab');
 
         $array->assertOk();
         $array->assertSee('Language filter must be a single language code.');
         $array->assertSee('Visible Search Book');
 
-        $invalidUtf8 = $this->get('/?q=Visible&lang=%FF');
+        $invalidUtf8 = $this->get('/books?q=Visible&lang=%FF');
 
         $invalidUtf8->assertOk();
         $invalidUtf8->assertSee('Language filter must be valid UTF-8 text.');
@@ -242,7 +242,7 @@ class CatalogueLanguageFilterTest extends TestCase
             'language_id' => $azArab,
         ]);
 
-        $response = $this->get('/?lang=fa');
+        $response = $this->get('/books?lang=fa');
 
         $response->assertOk();
         $response->assertSee('No books matched the selected language (Persian)');
@@ -262,7 +262,7 @@ class CatalogueLanguageFilterTest extends TestCase
             ]);
         }
 
-        $first = $this->get('/?q=Match&lang=az-Latn');
+        $first = $this->get('/books?q=Match&lang=az-Latn');
 
         $first->assertOk();
         $first->assertSee('Match 01');
@@ -272,7 +272,7 @@ class CatalogueLanguageFilterTest extends TestCase
         $first->assertSee('lang=az-Latn', false);
         $first->assertSee('value="az-Latn" selected', false);
 
-        $second = $this->get('/?q=Match&lang=az-Latn&page=2');
+        $second = $this->get('/books?q=Match&lang=az-Latn&page=2');
 
         $second->assertOk();
         $second->assertSee('Match 25');
@@ -289,7 +289,7 @@ class CatalogueLanguageFilterTest extends TestCase
             'language_id' => $azLatn,
         ]);
 
-        $response = $this->get('/?q=Match&lang=az-Latn');
+        $response = $this->get('/books?q=Match&lang=az-Latn');
 
         $response->assertOk();
         $response->assertSee('Clear search');
@@ -306,7 +306,7 @@ class CatalogueLanguageFilterTest extends TestCase
             'language_id' => $azArab,
         ]);
 
-        $response = $this->get('/?q=Preserved&lang=');
+        $response = $this->get('/books?q=Preserved&lang=');
 
         $response->assertOk();
         $response->assertSee('value="Preserved"', false);
@@ -328,8 +328,8 @@ class CatalogueLanguageFilterTest extends TestCase
         $fileId = $this->catalogFile($bookId, 'pdf', 'books/legacy/'.$bookId.'/files/filter.pdf');
         DB::table('book_files')->where('id', $fileId)->update(['download_count' => 2]);
 
-        $this->get('/?lang=az-Arab')->assertOk();
-        $this->get('/?q=Filter&lang=az-Arab')->assertOk();
+        $this->get('/books?lang=az-Arab')->assertOk();
+        $this->get('/books?q=Filter&lang=az-Arab')->assertOk();
 
         $this->assertSame(6, (int) DB::table('books')->find($bookId)->view_count);
         $this->assertSame(2, (int) DB::table('book_files')->find($fileId)->download_count);

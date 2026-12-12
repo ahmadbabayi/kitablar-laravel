@@ -108,4 +108,56 @@ trait CreatesCatalogFixtures
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z0ZkAAAAASUVORK5CYII='
         );
     }
+
+    protected function epubBytes(string $title = 'Synthetic Book', string $direction = 'ltr'): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'epub');
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+
+        $zip->addFromString('mimetype', 'application/epub+zip');
+        $zip->setCompressionName('mimetype', \ZipArchive::CM_STORE);
+
+        $zip->addFromString('META-INF/container.xml', <<<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>
+XML);
+
+        $zip->addFromString('OEBPS/content.opf', <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="book-id">urn:uuid:synthetic-book</dc:identifier>
+    <dc:title>{$title}</dc:title>
+    <dc:language>en</dc:language>
+    <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+  </metadata>
+  <manifest>
+    <item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine page-progression-direction="{$direction}">
+    <itemref idref="chapter"/>
+  </spine>
+</package>
+XML);
+
+        $zip->addFromString('OEBPS/chapter.xhtml', <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head><title>{$title}</title></head>
+  <body><h1>{$title}</h1><p>Synthetic reader content.</p></body>
+</html>
+XML);
+
+        $zip->close();
+
+        $bytes = file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
 }

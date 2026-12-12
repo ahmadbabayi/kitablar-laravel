@@ -11,11 +11,24 @@
     <a href="#main" class="skip-link">Skip to content</a>
 
     <header class="border-b border-stone-200 bg-white/90 dark:border-stone-800 dark:bg-stone-900/90">
-        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            <a href="{{ route('books.index') }}" class="text-lg font-semibold tracking-tight">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="{{ route('home') }}" class="text-lg font-semibold tracking-tight">
                 Kitablar
             </a>
-            <span class="text-sm text-stone-500 dark:text-stone-400">Local catalogue</span>
+            <nav aria-label="Primary" class="flex flex-wrap items-center gap-4 text-sm">
+                <a href="{{ route('home') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Home</a>
+                <a href="{{ route('books.index') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Catalogue</a>
+                @if (Route::has('contact.show'))
+                    <a href="{{ route('contact.show') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Contact</a>
+                @endif
+                @auth
+                    @if (auth()->user()->canAccessAdmin())
+                        <a href="{{ route('admin.dashboard') }}" class="rounded-sm font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Administration</a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Sign in</a>
+                @endauth
+            </nav>
         </div>
     </header>
 

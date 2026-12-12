@@ -154,3 +154,176 @@ Search and language filtering use the query parameters `q` and `lang` on
   OPDS/RSS, accounts, administration and deployment remain out of scope for
   this stage.
 - No commit, push or deployment was performed.
+
+## Implementation record — 2026-12-07 (Stage 03 completion)
+
+This record extends the 2026-12-06 catalogue work with the remaining Stage 03
+surface: homepage and navigation, contact intake, OPDS, the browser EPUB
+reader and the protected administration panel. The earlier catalogue, search,
+language filter and private-media behaviour is preserved.
+
+### Public application
+
+- Homepage at `/` with a recent-books section and an optional featured section.
+  Recent order is `updated_at DESC, id DESC`; this measures when the catalogue
+  record was last updated, not a publication date. Featured books come only
+  from the explicit `books.featured` flag and must be published. The featured
+  section is omitted when empty.
+- Catalogue moved to `/books`; `/` is the homepage. Legacy root catalogue URLs
+  with `q`, `lang`, `format` or `page` redirect to `/books` with the supported
+  parameters preserved. Unknown root parameters do not trigger a redirect.
+- Shared navigation links the homepage, catalogue, OPDS feed and contact page.
+- Contact page at `/contact` with a validated form and private intake. The
+  contact rate limiter is named `contact` and allows 5 submissions per minute
+  per IP. Contact details are read only from optional `config/contact.php`
+  environment values; no details are invented.
+- OPDS acquisition feed at `/opds`, 50 books per page. It includes only
+  published books with at least one downloadable-format file record and uses
+  absolute application download URLs. Response type is
+  `application/atom+xml;profile=opds-catalog;kind=acquisition; charset=UTF-8`.
+- Catalogue format filter uses `BookFile::DOWNLOADABLE_FORMATS`
+  (`pdf`, `epub`, `doc`, `txt`, `html`) and an existence query, so a book with
+  several matching files still appears once. EXE and APK remain unlisted and
+  unserved.
+
+### Browser EPUB reader
+
+- Reader shell at `/books/{slug}/read/{file}` and frame at
+  `/books/{slug}/read/{file}/frame`. Only published books and EPUB file
+  records belonging to that book are accepted; missing or unreadable files
+  return `404`.
+- The book renders inside a sandboxed iframe with `sandbox="allow-scripts"`
+  (opaque origin). The reader uses maintained `epubjs@0.3.93` with `jszip`.
+  Book scripts and popups are disabled, and book HTML is never inserted into
+  the application document.
+- The signed content route (`books.reader.content`) is protected by Laravel's
+  `signed` middleware, served with `application/epub+zip`, `nosniff`,
+  private/no-store caching and a CORS header for the reader. The frame carries
+  a restrictive CSP and `Referrer-Policy: no-referrer`.
+- `public/reader.js` removes active content and remote resources from rendered
+  documents, strips event-handler and remote `src`/`href` attributes, blocks
+  non-fragment link navigation, and injects a restrictive meta CSP into each
+  rendered document.
+- Reader failures are reported in the frame and shell. An `openFailed` event
+  and a 20-second timeout now surface the fallback for unreadable or hanging
+  EPUBs instead of leaving the reader on an indefinite loading state.
+
+### Administration panel
+
+- Authentication uses the existing `users` table. Sign-in accepts username or
+  email and is rate-limited (5 attempts per minute per login/IP). Logout is a
+  CSRF-protected POST. Public registration is disabled.
+- Every `/admin` route uses `auth` plus the `admin` middleware. The middleware
+  rejects anonymous users, logs out inactive accounts, and returns `403` for
+  authenticated non-administrators. Deactivation, demotion or deletion removes
+  access on the next request.
+- Password setup and reset use Laravel's signed, time-limited reset flow.
+  Administrators send a link; no plaintext password is created, displayed or
+  emailed by the application. New accounts start without a password.
+- Admin dashboard, Books, Users, Files and Messages modules:
+  - Books: search, status/featured filters, create, edit, publish, unpublish,
+    feature, unfeature, recoverable delete and restore. Slugs are generated
+    uniquely when blank and validated when supplied.
+  - Users: search, role/status filters, create, edit, deactivate, reactivate,
+    recoverable delete, restore and password-link sending. The last active
+    administrator cannot be deleted, deactivated or demoted; the check runs
+    inside a transaction with a row lock.
+  - Files: list/filter book files, covers, gallery images and thumbnails;
+    upload, metadata edit, preview/download, replace and delete. Uploads are
+    validated by extension, size, MIME type and content signature (PDF
+    signature, EPUB `mimetype` + container, image decode). EXE and APK are
+    rejected. New bytes are stored before the record is switched; failed saves
+    clean up and unreferenced old bytes are removed.
+  - Messages: private inbox with status/search filters, explicit mark
+    read/unread, internal notes, archive/restore and permanent delete. Viewing
+    a message does not change its state. Message bodies and notes are never
+    written to audit details.
+- Destructive actions use POST/DELETE with CSRF and a confirmation step. GET
+  routes do not mutate records.
+- Sensitive administration actions write an `audit_logs` row with the actor,
+  action, auditable type/id and non-sensitive details. Passwords, reset tokens,
+  message bodies, notes and private storage paths are excluded.
+
+### Additive schema
+
+`database/migrations/2026_12_07_000000_add_stage03_administration.php` adds:
+
+- `books.featured`, `books.deleted_at` and a `(status, featured)` index.
+- `users.is_active`.
+- `contact_messages.internal_note`.
+- `book_files.mime_type`, `book_files.size` and `book_files.updated_at`.
+- The `audit_logs` table.
+
+Historical migrations are untouched. The migration has **not** been applied to
+the real development database.
+
+### Routes added in this increment
+
+| Method | Path | Name |
+| --- | --- | --- |
+| GET | `/` | `home` |
+| GET | `/books` | `books.index` |
+| GET | `/contact` | `contact.show` |
+| POST | `/contact` | `contact.store` |
+| GET | `/opds` | `opds.index` |
+| GET | `/books/{slug}/read/{file}` | `books.reader.show` |
+| GET | `/books/{slug}/read/{file}/frame` | `books.reader.frame` |
+| GET | `/books/{slug}/read/{file}/content` | `books.reader.content` |
+| GET | `/login` | `login` |
+| POST | `/login` | `login.store` |
+| POST | `/logout` | `logout` |
+| GET | `/reset-password/{token}` | `password.reset` |
+| POST | `/reset-password` | `password.store` |
+| GET | `/admin` | `admin.dashboard` |
+| — | `/admin/books...` | `admin.books.*` |
+| — | `/admin/users...` | `admin.users.*` |
+| — | `/admin/files...` | `admin.files.*` |
+| — | `/admin/messages...` | `admin.messages.*` |
+
+The legacy `/?q=...`, `/?lang=...`, `/?format=...` and `/?page=...` forms
+redirect to `/books` with the supported parameters retained.
+
+### Verification
+
+- Full isolated suite: `php artisan test` — **170 passed, 1349 assertions**.
+  Tests use `:memory:` SQLite with `PRAGMA foreign_keys = 1` and
+  `Storage::fake('local')`; isolation is asserted in each new admin test.
+- Focused suites:
+  - `ReaderTest` — 7 passed, 71 assertions.
+  - `AdminAuthTest` — 8 passed, 79 assertions.
+  - `AdminBookTest` — 7 passed, 78 assertions.
+  - `AdminUserTest` — 10 passed, 89 assertions.
+  - `AdminFileTest` — 9 passed, 76 assertions.
+  - `AdminMessageTest` — 8 passed, 63 assertions.
+- `npm run build` completed successfully and copied `jszip` and `epubjs` into
+  `public/vendor/`.
+- Browser verification used headless Chrome against an isolated temporary
+  SQLite database and synthetic EPUBs. Because headless `--dump-dom` does not
+  fire `requestAnimationFrame`, the verification harness patched rAF only in
+  the harness; the application code was not changed for this. Verified:
+  - LTR EPUB rendered the synthetic chapter text; `reader-status` became
+    `Book loaded`.
+  - RTL EPUB rendered with `dir="rtl"` and the RTL chapter text.
+  - A chapter `<script>` did not execute (`data-script-ran` absent); remote
+    `img src` and `a href` attributes were removed; a restrictive CSP meta tag
+    was present in the rendered document.
+  - A corrupt EPUB produced `Reader unavailable`, made the fallback visible,
+    and did not create a nested book frame.
+  - The shell iframe has `sandbox="allow-scripts"` and the synthetic book text
+    did not appear in the application document.
+  - The signed content route rejected unsigned/tampered URLs (feature tests).
+- Temporary verification files, the temporary database, the harness and the
+  synthetic EPUBs were removed. The real development database, `.env`, legacy
+  application and private catalogue assets were not modified.
+
+### Remaining, limitations and approvals needed
+
+- The additive migration has not been run against the real database. Applying
+  it, creating the first administrator account and sending real password links
+  require separate owner approval.
+- No real data import, asset copy, commit, push or deployment was performed.
+- Admin workflows are verified by feature tests; the admin UI itself was not
+  browser-automated. The reader was browser-verified as described above.
+- SQLite `LIKE` limitations and Arabic/Persian normalization limits from the
+  earlier catalogue record still apply.
+- `CURRENT_STAGE.md` was not edited and Stage 04 was not started.

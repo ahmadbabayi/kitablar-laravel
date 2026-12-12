@@ -8,9 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Book extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'title',
         'slug',
@@ -21,6 +24,7 @@ class Book extends Model
         'keywords',
         'status',
         'allow_comments',
+        'featured',
         'view_count',
         'created_at',
         'updated_at',
@@ -30,9 +34,11 @@ class Book extends Model
     {
         return [
             'allow_comments' => 'boolean',
+            'featured' => 'boolean',
             'view_count' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 
@@ -48,6 +54,55 @@ class Book extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published');
+    }
+
+    public function scopeFeatured(Builder $query): Builder
+    {
+        return $query->where('featured', true);
+    }
+
+    /**
+     * Deterministic "recent" ordering for the homepage. This measures when
+     * the catalogue record was last updated, not a publication date.
+     */
+    public function scopeRecentlyUpdated(Builder $query): Builder
+    {
+        return $query->orderByDesc('updated_at')->orderByDesc('id');
+    }
+
+    /**
+     * Restrict to books that have a book-file record in one of the public
+     * download formats. The existence subquery keeps each book unique even
+     * when several files match.
+     */
+    public function scopeWithDownloadableFormat(Builder $query, string $format): Builder
+    {
+        $format = strtolower($format);
+
+        return $query->whereHas('files', function (Builder $files) use ($format): void {
+            $files->whereRaw('lower(book_files.format) = ?', [$format]);
+        });
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published';
+    }
+
+    public function isFeatured(): bool
+    {
+        return (bool) $this->featured;
+    }
+
+    public function hasDownloadableFiles(): bool
+    {
+        return $this->files->contains(fn (BookFile $file) => $file->isDownloadable());
+    }
+
+    public function epubFile(): ?BookFile
+    {
+        return $this->files
+            ->first(fn (BookFile $file) => strtolower($file->format) === 'epub');
     }
 
     /**

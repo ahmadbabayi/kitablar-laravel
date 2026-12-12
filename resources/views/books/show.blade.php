@@ -73,6 +73,21 @@
                 $downloads = $book->files->filter(fn ($file) => $file->isDownloadable())->values();
             @endphp
 
+            @if ($readableEpub)
+                <section class="mt-8" aria-labelledby="read-online-heading">
+                    <h2 id="read-online-heading" class="text-lg font-semibold">Read online</h2>
+                    <p class="mt-2 text-stone-600 dark:text-stone-400">
+                        Open the EPUB in the browser without downloading it.
+                    </p>
+                    <a
+                        href="{{ route('books.reader.show', [$book->slug, $readableEpub->id]) }}"
+                        class="mt-3 inline-flex items-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                    >
+                        Read online
+                    </a>
+                </section>
+            @endif
+
             <section class="mt-8" aria-labelledby="downloads-heading">
                 <h2 id="downloads-heading" class="text-lg font-semibold">Downloads</h2>
 

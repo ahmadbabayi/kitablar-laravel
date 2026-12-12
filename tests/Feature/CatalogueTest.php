@@ -39,7 +39,7 @@ class CatalogueTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $first = $this->get('/');
+        $first = $this->get('/books');
 
         $first->assertOk();
         $first->assertSee('Title 01');
@@ -47,7 +47,7 @@ class CatalogueTest extends TestCase
         $first->assertDontSee('Title 25');
         $first->assertDontSee('Draft Secret');
 
-        $second = $this->get('/?page=2');
+        $second = $this->get('/books?page=2');
 
         $second->assertOk();
         $second->assertSee('Title 25');
@@ -59,7 +59,7 @@ class CatalogueTest extends TestCase
         $firstId = $this->catalogBook(['title' => 'Same Title', 'slug' => 'same-one']);
         $secondId = $this->catalogBook(['title' => 'Same Title', 'slug' => 'same-two']);
 
-        $response = $this->get('/');
+        $response = $this->get('/books');
 
         $response->assertOk();
 
@@ -166,7 +166,7 @@ class CatalogueTest extends TestCase
         $fileId = $this->catalogFile($bookId, 'pdf', 'books/legacy/'.$bookId.'/files/read.pdf');
         $this->storeAsset('books/legacy/'.$bookId.'/files/read.pdf', 'pdf-bytes');
 
-        $this->get('/')->assertOk();
+        $this->get('/books')->assertOk();
         $this->get('/books/read-only')->assertOk();
         $this->get('/books/read-only/cover')->assertOk();
         $this->get('/books/read-only/files/'.$fileId)->assertOk();

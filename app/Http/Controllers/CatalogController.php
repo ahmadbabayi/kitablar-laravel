@@ -3,13 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\BookFile;
 use App\Models\Language;
+use App\Services\Catalog\PrivateAssetLocator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
     private const MAX_SEARCH_LENGTH = 100;
+
+    public function __construct(private readonly PrivateAssetLocator $locator)
+    {
+    }
 
     public function index(Request $request): View
     {
@@ -55,6 +61,26 @@ class CatalogController extends Controller
             $languageError = 'Language filter must be a single language code.';
         }
 
+        $rawFormat = $request->query('format');
+        $selectedFormat = null;
+        $formatError = null;
+
+        if (is_string($rawFormat)) {
+            $format = strtolower(trim($rawFormat));
+
+            if ($format !== '') {
+                if (! mb_check_encoding($format, 'UTF-8')) {
+                    $formatError = 'Format filter must be valid UTF-8 text.';
+                } elseif (! in_array($format, BookFile::DOWNLOADABLE_FORMATS, true)) {
+                    $formatError = 'Unknown format filter. Showing all formats.';
+                } else {
+                    $selectedFormat = $format;
+                }
+            }
+        } elseif ($rawFormat !== null) {
+            $formatError = 'Format filter must be a single format.';
+        }
+
         $languages = Language::query()
             ->orderBy('label')
             ->orderBy('code')
@@ -74,6 +100,10 @@ class CatalogController extends Controller
             $booksQuery->where('language_id', $selectedLanguage->id);
         }
 
+        if ($selectedFormat !== null) {
+            $booksQuery->withDownloadableFormat($selectedFormat);
+        }
+
         $paginationQuery = [];
 
         if ($query !== '') {
@@ -82,6 +112,10 @@ class CatalogController extends Controller
 
         if ($selectedLanguageCode !== null) {
             $paginationQuery['lang'] = $selectedLanguageCode;
+        }
+
+        if ($selectedFormat !== null) {
+            $paginationQuery['format'] = $selectedFormat;
         }
 
         $books = $booksQuery
@@ -99,6 +133,9 @@ class CatalogController extends Controller
             'selectedLanguage' => $selectedLanguage,
             'selectedLanguageCode' => $selectedLanguageCode,
             'languageError' => $languageError,
+            'formats' => BookFile::DOWNLOADABLE_FORMATS,
+            'selectedFormat' => $selectedFormat,
+            'formatError' => $formatError,
             'maxSearchLength' => self::MAX_SEARCH_LENGTH,
         ]);
     }
@@ -112,8 +149,17 @@ class CatalogController extends Controller
 
         $book->load(['language', 'authors', 'translators', 'tags', 'files', 'cover']);
 
+        $readableEpub = $book->files->first(function (BookFile $file) use ($book): bool {
+            if (strtolower($file->format) !== 'epub') {
+                return false;
+            }
+
+            return $this->locator->locate($file->path, 'books/legacy/'.$book->id.'/files') !== null;
+        });
+
         return view('books.show', [
             'book' => $book,
+            'readableEpub' => $readableEpub,
         ]);
     }
 }

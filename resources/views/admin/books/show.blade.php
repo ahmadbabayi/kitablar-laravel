@@ -1,0 +1,82 @@
+@extends('admin.layout')
+
+@section('title', $book->title.' — Kitablar administration')
+
+@section('content')
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-3xl font-bold tracking-tight">{{ $book->title }}</h1>
+            <p class="mt-1 break-all text-sm text-stone-600 dark:text-stone-400">{{ $book->slug }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.books.edit', $book->id) }}" class="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Edit</a>
+            @if ($book->trashed())
+                <form method="POST" action="{{ route('admin.books.restore', $book->id) }}">
+                    @csrf
+                    <button type="submit" class="rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">Restore</button>
+                </form>
+            @else
+                @if ($book->status === 'published')
+                    <a href="{{ route('books.show', $book->slug) }}" class="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">View public page</a>
+                @endif
+                <form method="POST" action="{{ route($book->status === 'published' ? 'admin.books.unpublish' : 'admin.books.publish', $book->id) }}">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">{{ $book->status === 'published' ? 'Unpublish' : 'Publish' }}</button>
+                </form>
+                <form method="POST" action="{{ route($book->featured ? 'admin.books.unfeature' : 'admin.books.feature', $book->id) }}">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">{{ $book->featured ? 'Unfeature' : 'Feature' }}</button>
+                </form>
+                <a href="{{ route('admin.books.delete', $book->id) }}" class="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-800 hover:bg-red-50 dark:border-red-800 dark:text-red-200 dark:hover:bg-red-950">Delete</a>
+            @endif
+        </div>
+    </div>
+
+    @if ($book->trashed())
+        <div class="mt-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+            This book is deleted and is not visible on public surfaces. Restoring it makes it available again according to its status.
+        </div>
+    @endif
+
+    <dl class="mt-6 grid gap-4 rounded-xl border border-stone-200 bg-white p-5 sm:grid-cols-2 dark:border-stone-800 dark:bg-stone-900">
+        <div><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Status</dt><dd class="mt-1">{{ $book->trashed() ? 'Deleted' : ucfirst($book->status) }}</dd></div>
+        <div><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Featured</dt><dd class="mt-1">{{ $book->featured ? 'Yes' : 'No' }}</dd></div>
+        <div><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Language</dt><dd class="mt-1">{{ $book->language?->label ?? '—' }}</dd></div>
+        <div><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">ISBN</dt><dd class="mt-1">{{ $book->isbn ?? '—' }}</dd></div>
+        <div><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Authors</dt><dd class="mt-1">{{ $book->authors->pluck('name')->join(', ') ?: '—' }}</dd></div>
+        <div><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Translators</dt><dd class="mt-1">{{ $book->translators->pluck('name')->join(', ') ?: '—' }}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Description</dt><dd class="mt-1 whitespace-pre-line">{{ $book->description ?? '—' }}</dd></div>
+    </dl>
+
+    <section class="mt-8" aria-labelledby="admin-book-files">
+        <h2 id="admin-book-files" class="text-xl font-semibold">Book files</h2>
+        @if ($book->files->isEmpty())
+            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">No book files.</p>
+        @else
+            <ul role="list" class="mt-3 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
+                @foreach ($book->files as $file)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                        <span class="min-w-0 break-words">{{ $file->original_name }} <span class="text-stone-500 dark:text-stone-400">({{ strtoupper($file->format) }})</span></span>
+                        <a href="{{ route('admin.files.show', ['file', $file->id]) }}" class="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Manage file</a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
+    <section class="mt-8" aria-labelledby="admin-book-images">
+        <h2 id="admin-book-images" class="text-xl font-semibold">Covers and images</h2>
+        @if ($book->images->isEmpty())
+            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">No images.</p>
+        @else
+            <ul role="list" class="mt-3 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
+                @foreach ($book->images as $image)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                        <span>{{ ucfirst($image->role) }} #{{ $image->id }}</span>
+                        <a href="{{ route('admin.files.show', [$image->role === 'cover' ? 'cover' : 'gallery', $image->id]) }}" class="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Manage image</a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+@endsection

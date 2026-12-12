@@ -13,6 +13,18 @@ class BookFile extends Model
      */
     public const DOWNLOADABLE_FORMATS = ['pdf', 'epub', 'doc', 'txt', 'html'];
 
+    /**
+     * Media types used when serving an eligible download. HTML is always
+     * served as an attachment with a non-rendering type.
+     */
+    public const DOWNLOAD_MIME_TYPES = [
+        'pdf' => 'application/pdf',
+        'epub' => 'application/epub+zip',
+        'doc' => 'application/msword',
+        'txt' => 'text/plain; charset=UTF-8',
+        'html' => 'application/octet-stream',
+    ];
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -20,15 +32,20 @@ class BookFile extends Model
         'original_name',
         'format',
         'path',
+        'mime_type',
+        'size',
         'download_count',
         'created_at',
+        'updated_at',
     ];
 
     protected function casts(): array
     {
         return [
             'download_count' => 'integer',
+            'size' => 'integer',
             'created_at' => 'datetime',
+            'updated_at' => 'datetime',
         ];
     }
 
