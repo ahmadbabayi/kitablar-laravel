@@ -327,3 +327,19 @@ redirect to `/books` with the supported parameters retained.
 - SQLite `LIKE` limitations and Arabic/Persian normalization limits from the
   earlier catalogue record still apply.
 - `CURRENT_STAGE.md` was not edited and Stage 04 was not started.
+
+## Implementation record — 2026-12-13 (OPDS footer link)
+
+- The shared public footer now shows a visible “OPDS Catalog” link on the
+  homepage and catalogue. It uses the existing named route `opds.index` through
+  `route('opds.index')`; no new route or hard-coded URL was added.
+- Commit `d1a4f0f31094b246c38012584e57dbe7bb67cc1a` — “Add OPDS catalog link to
+  public footer” — changed `resources/views/layouts/app.blade.php` and
+  `tests/Feature/HomepageNavigationTest.php`.
+- Reported automated results: the focused footer test passed with 8 assertions;
+  the combined navigation and OPDS regression run passed with 17 tests and 148
+  assertions.
+- Manual observation: the owner confirmed that the footer link is visible and
+  that `/opds` opens in a browser.
+- Pending: real OPDS client verification. Load the catalog in an OPDS client,
+  download a public EPUB, and open it in the client.

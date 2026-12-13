@@ -1,13 +1,33 @@
-# Current stage — 01 Setup
+# Current stage — 04 Infrastructure (04B accepted; 04C deferred)
 
-**State:** Laravel base installation confirmed by the owner; read-only inventory not yet run in the development environment.
+**State:** Stage 03 is complete. Stage 04B was functionally accepted. Stage 04C
+remains deferred because backup and isolated restore readiness have not been
+verified. Stage 04 is not complete.
 
-**Confirmed:** The local welcome page opened in `~/projects/kitablar-laravel` after installing Laravel 12.74.0 on PHP 8.2.36. `composer.lock` and `vendor/autoload.php` exist. Composer completed despite a Packagist timeout and cache fallback. Node.js and npm were absent at the previous check; recheck rather than assume.
+**Stage 03:** The completion record dated 2026-12-07 covers the catalogue,
+search, language filter, private media, homepage and navigation, contact intake,
+OPDS feed, browser EPUB reader and protected administration panel. Its reported
+full isolated suite result was 170 passed with 1349 assertions. The additive
+Stage 03 migration has not been applied to the real development database, and
+the record's other limitations still apply.
 
-**Expected, not yet verified:** Legacy root `~/projects/kitablar-new`, dump `data/backup/mybackup.sql`, asset tree `data/books/`, and any unique assets in either project. Do not carry a historical row count or inventory result forward as current evidence.
+**OPDS footer link:** Commit `d1a4f0f31094b246c38012584e57dbe7bb67cc1a` added a
+visible “OPDS Catalog” link to the shared public footer using the existing
+named route `opds.index`. Reported automated results were a focused footer test
+with 8 assertions and a combined navigation and OPDS regression run with 17
+tests and 148 assertions. The owner manually confirmed that the footer link is
+visible and that `/opds` opens in a browser.
 
-**Owner-led Git review:** The owner initialized a local repository on `master`; the reported status showed no commits or staged files. The owner verified that `.env`, `database/database.sqlite`, `old.sqlite`, SQL dumps and private book assets are ignored for the tested paths. The new project's `/data/` exclusion remains undecided. Git review is outside Prompt 01A.
+**Stage 04:** The Stage 04 file records the 04A–04D prompts. 04B's functional
+acceptance does not establish verified backups or a verified isolated restore,
+so 04C cutover is not authorized. Applying migrations, importing data, copying
+assets, deploying, cutting over and retiring the legacy source each remain
+separate approvals. No historical migration, import or asset copy was rerun for
+this documentation update.
 
-**Authorized so far:** Prepare this documentation and the English prompts. No prompt execution has been authorized by publishing these docs.
+**Pending verification:** Real OPDS client verification remains pending: load
+the catalog in an OPDS client, download a public EPUB, and open it in the
+client.
 
-**Next candidate:** [Prompt 01A — read-only baseline](stages/01-setup.md#prompt-01a--read-only-baseline). Run it in the real development environment after owner approval. Return the report before 01B or any change. Do not run migrations, seeders, imports, asset copies, commits or deployments as part of 01A.
+**Next candidate:** Verify backup and isolated restore readiness, then request
+separate approval for 04C. Do not treat 04B acceptance as release approval.
