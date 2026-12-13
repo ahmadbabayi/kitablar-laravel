@@ -54,6 +54,16 @@ class HomepageNavigationTest extends TestCase
             ->assertDontSee('href="'.route('login').'"', false);
     }
 
+    public function test_public_footer_links_to_the_opds_catalog(): void
+    {
+        foreach (['/', '/books'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('OPDS Catalog')
+                ->assertSee('href="'.route('opds.index').'"', false);
+        }
+    }
+
     public function test_books_path_is_the_complete_catalogue(): void
     {
         for ($i = 1; $i <= 25; $i++) {
