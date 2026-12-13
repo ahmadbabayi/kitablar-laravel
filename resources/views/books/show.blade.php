@@ -23,7 +23,11 @@
                 @if ($book->authors->isNotEmpty())
                     <div>
                         <dt class="text-sm font-medium text-stone-500 dark:text-stone-400">Authors</dt>
-                        <dd class="mt-1">{{ $book->authors->pluck('name')->join(', ') }}</dd>
+                        <dd class="mt-1">
+                            @foreach ($book->authors as $author)
+                                <a href="{{ route('books.index', ['author' => $author->id]) }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">{{ $author->name }}</a>@if (! $loop->last), @endif
+                            @endforeach
+                        </dd>
                     </div>
                 @endif
 

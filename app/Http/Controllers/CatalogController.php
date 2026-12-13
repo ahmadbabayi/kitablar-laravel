@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\BookFile;
 use App\Models\Language;
+use App\Models\Person;
 use App\Models\Tag;
 use App\Services\Catalog\PrivateAssetLocator;
 use Illuminate\Contracts\View\View;
@@ -106,6 +107,30 @@ class CatalogController extends Controller
             $tagError = 'Tag filter must be a single tag ID.';
         }
 
+        $rawAuthor = $request->query('author');
+        $selectedAuthor = null;
+        $authorError = null;
+
+        if (is_string($rawAuthor)) {
+            $authorValue = trim($rawAuthor);
+
+            if ($authorValue !== '') {
+                $authorId = filter_var($authorValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+                if ($authorId === false) {
+                    $authorError = 'Unknown author filter. Showing all authors.';
+                } else {
+                    $selectedAuthor = Person::query()->find($authorId);
+
+                    if ($selectedAuthor === null) {
+                        $authorError = 'Unknown author filter. Showing all authors.';
+                    }
+                }
+            }
+        } elseif ($rawAuthor !== null) {
+            $authorError = 'Author filter must be a single person ID.';
+        }
+
         $languages = Language::query()
             ->orderBy('label')
             ->orderBy('code')
@@ -133,6 +158,13 @@ class CatalogController extends Controller
             $booksQuery->whereHas('tags', fn ($tags) => $tags->where('tags.id', $selectedTag->id));
         }
 
+        if ($selectedAuthor !== null) {
+            $booksQuery->whereHas('authors', function ($authors) use ($selectedAuthor): void {
+                $authors->where('people.id', $selectedAuthor->id)
+                    ->where('book_person.role', 'author');
+            });
+        }
+
         $paginationQuery = [];
 
         if ($query !== '') {
@@ -149,6 +181,10 @@ class CatalogController extends Controller
 
         if ($selectedTag !== null) {
             $paginationQuery['tag'] = (string) $selectedTag->id;
+        }
+
+        if ($selectedAuthor !== null) {
+            $paginationQuery['author'] = (string) $selectedAuthor->id;
         }
 
         $books = $booksQuery
@@ -171,6 +207,8 @@ class CatalogController extends Controller
             'formatError' => $formatError,
             'selectedTag' => $selectedTag,
             'tagError' => $tagError,
+            'selectedAuthor' => $selectedAuthor,
+            'authorError' => $authorError,
             'maxSearchLength' => self::MAX_SEARCH_LENGTH,
         ]);
     }
