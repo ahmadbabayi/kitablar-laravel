@@ -54,8 +54,10 @@
                     <h2 class="text-sm font-medium text-stone-500 dark:text-stone-400">Tags</h2>
                     <ul role="list" class="mt-2 flex flex-wrap gap-2">
                         @foreach ($book->tags as $tag)
-                            <li class="rounded-full border border-stone-200 bg-white px-3 py-1 text-sm dark:border-stone-700 dark:bg-stone-900">
-                                {{ $tag->name }}
+                            <li>
+                                <a href="{{ route('books.index', ['tag' => $tag->id]) }}" class="inline-block rounded-full border border-stone-200 bg-white px-3 py-1 text-sm hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:bg-stone-900 dark:hover:bg-stone-800">
+                                    {{ $tag->name }}
+                                </a>
                             </li>
                         @endforeach
                     </ul>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\BookFile;
 use App\Models\Language;
+use App\Models\Tag;
 use App\Services\Catalog\PrivateAssetLocator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -81,6 +82,30 @@ class CatalogController extends Controller
             $formatError = 'Format filter must be a single format.';
         }
 
+        $rawTag = $request->query('tag');
+        $selectedTag = null;
+        $tagError = null;
+
+        if (is_string($rawTag)) {
+            $tagValue = trim($rawTag);
+
+            if ($tagValue !== '') {
+                $tagId = filter_var($tagValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+                if ($tagId === false) {
+                    $tagError = 'Unknown tag filter. Showing all tags.';
+                } else {
+                    $selectedTag = Tag::query()->find($tagId);
+
+                    if ($selectedTag === null) {
+                        $tagError = 'Unknown tag filter. Showing all tags.';
+                    }
+                }
+            }
+        } elseif ($rawTag !== null) {
+            $tagError = 'Tag filter must be a single tag ID.';
+        }
+
         $languages = Language::query()
             ->orderBy('label')
             ->orderBy('code')
@@ -104,6 +129,10 @@ class CatalogController extends Controller
             $booksQuery->withDownloadableFormat($selectedFormat);
         }
 
+        if ($selectedTag !== null) {
+            $booksQuery->whereHas('tags', fn ($tags) => $tags->where('tags.id', $selectedTag->id));
+        }
+
         $paginationQuery = [];
 
         if ($query !== '') {
@@ -116,6 +145,10 @@ class CatalogController extends Controller
 
         if ($selectedFormat !== null) {
             $paginationQuery['format'] = $selectedFormat;
+        }
+
+        if ($selectedTag !== null) {
+            $paginationQuery['tag'] = (string) $selectedTag->id;
         }
 
         $books = $booksQuery
@@ -136,6 +169,8 @@ class CatalogController extends Controller
             'formats' => BookFile::DOWNLOADABLE_FORMATS,
             'selectedFormat' => $selectedFormat,
             'formatError' => $formatError,
+            'selectedTag' => $selectedTag,
+            'tagError' => $tagError,
             'maxSearchLength' => self::MAX_SEARCH_LENGTH,
         ]);
     }

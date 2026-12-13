@@ -11,11 +11,12 @@
             </p>
         </div>
         <p class="text-sm text-stone-500 dark:text-stone-400" @if ($searchActive) dir="auto" @endif>
-            @if ($searchActive || $selectedLanguage || $selectedFormat)
+            @if ($searchActive || $selectedLanguage || $selectedFormat || $selectedTag)
                 {{ $books->total() }} {{ \Illuminate\Support\Str::plural('result', $books->total()) }}
                 @if ($searchActive) for “{{ $query }}” @endif
                 @if ($selectedLanguage) in {{ $selectedLanguage->label }} @endif
                 @if ($selectedFormat) as {{ strtoupper($selectedFormat) }} @endif
+                @if ($selectedTag) in tag “{{ $selectedTag->name }}” @endif
             @else
                 {{ $books->total() }} {{ \Illuminate\Support\Str::plural('book', $books->total()) }}
             @endif
@@ -23,6 +24,9 @@
     </div>
 
     <form method="GET" action="{{ route('books.index') }}" role="search" class="mb-8 rounded-xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+        @if ($selectedTag)
+            <input type="hidden" name="tag" value="{{ $selectedTag->id }}">
+        @endif
         <p class="text-sm font-medium">Search the catalogue</p>
         <p id="catalogue-search-help" class="mt-1 text-sm text-stone-600 dark:text-stone-400">
             Search titles, authors and translators. Matching is literal and script-specific.
@@ -77,7 +81,7 @@
                     Search
                 </button>
                 @if ($searchActive)
-                    <a href="{{ route('books.index', array_filter(['lang' => $selectedLanguageCode, 'format' => $selectedFormat], fn ($value) => $value !== null)) }}" class="inline-flex items-center justify-center rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
+                    <a href="{{ route('books.index', array_filter(['lang' => $selectedLanguageCode, 'format' => $selectedFormat, 'tag' => $selectedTag?->id], fn ($value) => $value !== null)) }}" class="inline-flex items-center justify-center rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
                         Clear search
                     </a>
                 @endif
@@ -85,7 +89,16 @@
         </div>
     </form>
 
-    @if ($searchError || $languageError || $formatError)
+    @if ($selectedTag)
+        <div class="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-4 text-sm dark:border-stone-800 dark:bg-stone-900">
+            <span>Filtered by tag <strong>{{ $selectedTag->name }}</strong></span>
+            <a href="{{ route('books.index', array_filter(['q' => $query !== '' ? $query : null, 'lang' => $selectedLanguageCode, 'format' => $selectedFormat], fn ($value) => $value !== null)) }}" class="rounded-md border border-stone-300 px-3 py-1 text-xs font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
+                Clear tag
+            </a>
+        </div>
+    @endif
+
+    @if ($searchError || $languageError || $formatError || $tagError)
         <div role="alert" class="mb-6 space-y-1 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
             @if ($searchError)
                 <p>{{ $searchError }}</p>
@@ -96,12 +109,17 @@
             @if ($formatError)
                 <p>{{ $formatError }}</p>
             @endif
+            @if ($tagError)
+                <p>{{ $tagError }}</p>
+            @endif
         </div>
     @endif
 
     @if ($books->isEmpty())
         <p class="rounded-lg border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900" @if ($searchActive) dir="auto" @endif>
-            @if ($searchActive && $selectedLanguage && $selectedFormat)
+            @if ($selectedTag && ! $searchActive && ! $selectedLanguage && ! $selectedFormat)
+                No books matched the selected tag ({{ $selectedTag->name }}). Try another tag.
+            @elseif ($searchActive && $selectedLanguage && $selectedFormat)
                 No books matched “{{ $query }}” in {{ $selectedLanguage->label }} as {{ strtoupper($selectedFormat) }}. Try different filters.
             @elseif ($searchActive && $selectedLanguage)
                 No books matched “{{ $query }}” in {{ $selectedLanguage->label }}. Try a different search or language.
