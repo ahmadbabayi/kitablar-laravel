@@ -9,6 +9,7 @@
             <p class="mt-1 break-all text-sm text-stone-600 dark:text-stone-400">{{ $book->slug }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.books.files.index', $book->id) }}" class="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Files</a>
             <a href="{{ route('admin.books.edit', $book->id) }}" class="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Edit</a>
             @if ($book->trashed())
                 <form method="POST" action="{{ route('admin.books.restore', $book->id) }}">
@@ -49,7 +50,10 @@
     </dl>
 
     <section class="mt-8" aria-labelledby="admin-book-files">
-        <h2 id="admin-book-files" class="text-xl font-semibold">Book files</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="admin-book-files" class="text-xl font-semibold">Book files</h2>
+            <a href="{{ route('admin.books.files.create', $book->id) }}" class="rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">Add file</a>
+        </div>
         @if ($book->files->isEmpty())
             <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">No book files.</p>
         @else

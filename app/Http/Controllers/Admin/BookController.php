@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Language;
 use App\Services\Admin\AuditLogger;
+use App\Services\Admin\ManagedFileService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,10 @@ use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit)
-    {
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly ManagedFileService $files,
+    ) {
     }
 
     public function index(Request $request): View
@@ -94,6 +97,38 @@ class BookController extends Controller
             ->findOrFail($book);
 
         return view('admin.books.show', ['book' => $record]);
+    }
+
+    public function files(int $book): View
+    {
+        $record = Book::withTrashed()->findOrFail($book);
+        $record->load('files');
+
+        return view('admin.books.files.index', ['book' => $record]);
+    }
+
+    public function createFile(int $book): View
+    {
+        $record = Book::withTrashed()->findOrFail($book);
+
+        return view('admin.books.files.create', ['book' => $record]);
+    }
+
+    public function storeFile(Request $request, int $book): RedirectResponse
+    {
+        $record = Book::withTrashed()->findOrFail($book);
+
+        $data = $request->validate([
+            'upload' => ['required', 'file'],
+            'original_name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $file = $this->files->storeBookFile($record, $request->file('upload'), $data['original_name'] ?? null);
+        $this->audit->record('file.uploaded', $file, ['kind' => 'file', 'format' => $file->format]);
+
+        return redirect()
+            ->route('admin.books.files.index', $record->id)
+            ->with('status', 'Book file uploaded.');
     }
 
     public function edit(Book $book): View
