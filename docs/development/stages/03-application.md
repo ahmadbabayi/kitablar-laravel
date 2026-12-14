@@ -218,8 +218,12 @@ language filter and private-media behaviour is preserved.
   authenticated non-administrators. Deactivation, demotion or deletion removes
   access on the next request.
 - Password setup and reset use Laravel's signed, time-limited reset flow.
-  Administrators send a link; no plaintext password is created, displayed or
-  emailed by the application. New accounts start without a password.
+  Administrators may optionally set and confirm an initial password when
+  creating an account, or replace it when editing without entering a value to
+  keep the current password. Passwords are hashed with Laravel's mechanism and
+  are never displayed, prefilled, flashed back or written to audit details.
+  Administrators can still send a setup link instead; new accounts may start
+  without a password.
 - Admin dashboard, Books, Users, Files and Messages modules:
   - Books: search, status/featured filters, create, edit, publish, unpublish,
     feature, unfeature, recoverable delete and restore. Slugs are generated

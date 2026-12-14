@@ -29,10 +29,26 @@
             Active account
         </label>
     </div>
+
+    <div>
+        <label for="password" class="block text-sm font-medium">{{ $user->exists ? 'New password' : 'Initial password' }}</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+        @error('password')<p class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>@enderror
+        <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
+            {{ $user->exists ? 'Leave blank to keep the current password.' : 'Leave blank to create the account without a password and send a setup link.' }}
+            Use at least 12 characters.
+        </p>
+    </div>
+
+    <div>
+        <label for="password_confirmation" class="block text-sm font-medium">Confirm password</label>
+        <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+        @error('password_confirmation')<p class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>@enderror
+    </div>
 </div>
 
 <p class="mt-4 text-sm text-stone-500 dark:text-stone-400">
-    Passwords are never set or displayed here. Use the password setup or reset action after saving.
+    Passwords are never displayed or prefilled. Leave both password fields blank to keep the existing password unchanged.
 </p>
 
 <div class="mt-6 flex flex-wrap gap-3">

@@ -9,7 +9,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -70,18 +72,27 @@ class UserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $password = $data['password'] ?? null;
+        unset($data['password']);
 
-        // New accounts start without a usable password. An administrator sends
-        // a password setup link; no plaintext password is ever created here.
-        $data['password'] = null;
+        // An optional initial password may be supplied by the administrator.
+        // When it is omitted the account starts without a usable password and
+        // the existing password setup link flow remains available.
+        $data['password'] = $password === null ? null : Hash::make($password);
 
         $user = User::query()->create($data);
 
         $this->audit->record('user.created', $user, ['role' => $user->role]);
 
+        if ($password !== null) {
+            $this->audit->record('user.password_set', $user);
+        }
+
         return redirect()
             ->route('admin.users.show', $user->id)
-            ->with('status', 'User created without a password. Send a password setup link when ready.');
+            ->with('status', $password === null
+                ? 'User created without a password. Send a password setup link when ready.'
+                : 'User created with an initial password.');
     }
 
     public function show(int $user): View
@@ -99,10 +110,13 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $data = $this->validated($request, $user);
+        $password = $data['password'] ?? null;
+        unset($data['password']);
+
         $oldRole = $user->role;
         $oldActive = $user->isActive();
 
-        DB::transaction(function () use ($user, $data, $oldRole, $oldActive): void {
+        DB::transaction(function () use ($user, $data, $password, $oldRole, $oldActive): void {
             $losesAdmin = $oldRole === 'admin' && $oldActive
                 && ($data['role'] !== 'admin' || ! $data['is_active']);
 
@@ -110,10 +124,19 @@ class UserController extends Controller
                 $this->assertAnotherActiveAdmin($user);
             }
 
+            if ($password !== null) {
+                $data['password'] = Hash::make($password);
+                $user->remember_token = Str::random(60);
+            }
+
             $user->update($data);
         });
 
         $this->audit->record('user.updated', $user);
+
+        if ($password !== null) {
+            $this->audit->record('user.password_changed', $user);
+        }
 
         if ($oldRole !== $user->role) {
             $this->audit->record('user.role_changed', $user, [
@@ -217,9 +240,14 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user?->id)],
             'role' => ['required', Rule::in(['member', 'admin'])],
             'is_active' => ['sometimes', 'boolean'],
+            'password' => ['nullable', 'string', 'min:12', 'confirmed'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
+
+        if (! $request->filled('password')) {
+            unset($data['password']);
+        }
 
         return $data;
     }
