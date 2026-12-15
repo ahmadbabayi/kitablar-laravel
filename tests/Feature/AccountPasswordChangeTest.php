@@ -228,10 +228,38 @@ class AccountPasswordChangeTest extends TestCase
             ->get('/account')
             ->assertOk()
             ->assertSee('Change password')
+            ->assertSee('data-change-password-trigger', false)
+            ->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('aria-controls="change-password-dialog"', false)
+            ->assertSee('data-change-password-dialog', false)
             ->assertSee('action="'.route('account.password').'"', false)
             ->assertSee('name="current_password"', false)
             ->assertSee('name="password"', false)
             ->assertSee('name="password_confirmation"', false)
             ->assertDontSee('value="correct-horse-battery"', false);
+    }
+
+    public function test_password_validation_failure_reopens_dialog_without_repopulating_fields(): void
+    {
+        $member = $this->memberUser(['password' => 'correct-horse-battery']);
+
+        $this->actingAs($member)
+            ->from('/account')
+            ->post('/account/password', [
+                'current_password' => 'wrong-current-password',
+                'password' => 'new-password-123',
+                'password_confirmation' => 'new-password-123',
+            ])
+            ->assertRedirect('/account')
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($member)
+            ->get('/account')
+            ->assertOk()
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('id="current-password-error"', false)
+            ->assertDontSee('value="wrong-current-password"', false)
+            ->assertDontSee('value="new-password-123"', false);
     }
 }

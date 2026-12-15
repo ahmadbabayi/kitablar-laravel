@@ -32,4 +32,13 @@
     .skip-link:focus {
         top: 1rem;
     }
+
+    dialog[data-change-password-dialog] {
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+    }
+
+    dialog[data-change-password-dialog]::backdrop {
+        background-color: rgb(28 25 23 / 0.5);
+    }
 }

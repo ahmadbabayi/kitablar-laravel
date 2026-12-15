@@ -55,11 +55,40 @@
             <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
                 Enter your current password and choose a new one of at least 8 characters.
             </p>
+            <button
+                type="button"
+                data-change-password-trigger
+                aria-haspopup="dialog"
+                aria-controls="change-password-dialog"
+                class="mt-4 inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+            >
+                Change password
+            </button>
+        </section>
 
-            <form method="POST" action="{{ route('account.password') }}" class="mt-4 rounded-xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+        <dialog
+            id="change-password-dialog"
+            data-change-password-dialog
+            aria-labelledby="change-password-dialog-title"
+            @if ($errors->hasAny(['current_password', 'password', 'password_confirmation'])) data-open-on-load @endif
+            class="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-xl border border-stone-200 bg-white p-0 text-stone-900 shadow-xl dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
+        >
+            <form method="POST" action="{{ route('account.password') }}" class="p-5">
                 @csrf
 
-                <div>
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="change-password-dialog-title" class="text-xl font-semibold">Change password</h2>
+                        <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
+                            Enter your current password and choose a new one of at least 8 characters.
+                        </p>
+                    </div>
+                    <button type="button" data-change-password-close class="rounded-md border border-stone-300 px-2 py-1 text-xs font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
+                        Close
+                    </button>
+                </div>
+
+                <div class="mt-4">
                     <label for="current_password" class="block text-sm font-medium">Current password</label>
                     <input
                         id="current_password"
@@ -67,10 +96,11 @@
                         type="password"
                         required
                         autocomplete="current-password"
+                        @if ($errors->has('current_password')) aria-invalid="true" aria-describedby="current-password-error" @endif
                         class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950"
                     >
                     @error('current_password')
-                        <p class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>
+                        <p id="current-password-error" class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -82,10 +112,11 @@
                         type="password"
                         required
                         autocomplete="new-password"
+                        @if ($errors->has('password')) aria-invalid="true" aria-describedby="password-error" @endif
                         class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950"
                     >
                     @error('password')
-                        <p class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>
+                        <p id="password-error" class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -97,18 +128,24 @@
                         type="password"
                         required
                         autocomplete="new-password"
+                        @if ($errors->has('password_confirmation')) aria-invalid="true" aria-describedby="password-confirmation-error" @endif
                         class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950"
                     >
                     @error('password_confirmation')
-                        <p class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>
+                        <p id="password-confirmation-error" class="mt-1 text-sm text-red-700 dark:text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <button type="submit" class="mt-5 inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
-                    Change password
-                </button>
+                <div class="mt-5 flex flex-wrap gap-3">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+                        Change password
+                    </button>
+                    <button type="button" data-change-password-close class="inline-flex items-center justify-center rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
+                        Cancel
+                    </button>
+                </div>
             </form>
-        </section>
+        </dialog>
 
         <form method="POST" action="{{ route('logout') }}" class="mt-6">
             @csrf
