@@ -15,7 +15,7 @@ class LoginController extends Controller
     public function show(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('admin.dashboard');
+            return redirect()->to($this->homeFor(Auth::user()));
         }
 
         return view('auth.login');
@@ -47,7 +47,16 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.dashboard'));
+        $default = $this->homeFor($user);
+        $intended = $request->session()->pull('url.intended');
+
+        // Preserve intended destinations, but never send an ordinary member
+        // to an administration route.
+        if (is_string($intended) && $intended !== '' && ($user->canAccessAdmin() || ! $this->isAdminUrl($intended))) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->to($default);
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -58,5 +67,19 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    private function homeFor(User $user): string
+    {
+        return $user->canAccessAdmin()
+            ? route('admin.dashboard')
+            : route('account');
+    }
+
+    private function isAdminUrl(string $url): bool
+    {
+        $path = parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) && str_starts_with($path, '/admin');
     }
 }

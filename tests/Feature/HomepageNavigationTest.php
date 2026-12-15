@@ -40,18 +40,19 @@ class HomepageNavigationTest extends TestCase
         $response->assertSee('Recent in the catalogue.');
     }
 
-    public function test_sign_in_link_is_shown_to_guests_and_hidden_after_login(): void
+    public function test_login_link_is_shown_to_guests_and_hidden_after_login(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Sign in')
+            ->assertSee('Log in')
             ->assertSee('href="'.route('login').'"', false);
 
         $this->actingAs($this->memberUser())
             ->get('/')
             ->assertOk()
-            ->assertDontSee('Sign in')
-            ->assertDontSee('href="'.route('login').'"', false);
+            ->assertDontSee('Log in')
+            ->assertDontSee('href="'.route('login').'"', false)
+            ->assertDontSee('Register');
     }
 
     public function test_public_footer_links_to_the_opds_catalog(): void

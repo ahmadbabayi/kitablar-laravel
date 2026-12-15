@@ -1,12 +1,17 @@
 <?php
 
+use App\Http\Controllers\Account\FavoriteController as AccountFavoriteController;
+use App\Http\Controllers\Account\SubmissionController as AccountSubmissionController;
 use App\Http\Controllers\Admin\BookController as AdminBookController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FileController as AdminFileController;
 use App\Http\Controllers\Admin\MessageController as AdminMessageController;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\SubmissionController as AdminSubmissionController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BookMediaController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ContactController;
@@ -57,15 +62,77 @@ Route::get('/login', [LoginController::class, 'show'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])
     ->middleware('throttle:login')
     ->name('login.store');
+
+Route::get('/register', [RegisterController::class, 'show'])
+    ->middleware('guest')
+    ->name('register');
+Route::post('/register', [RegisterController::class, 'store'])
+    ->middleware(['guest', 'throttle:register'])
+    ->name('register.store');
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::get('/account', [AccountController::class, 'show'])
+    ->middleware('auth')
+    ->name('account');
+Route::post('/account/password', [AccountController::class, 'updatePassword'])
+    ->middleware('auth')
+    ->name('account.password');
+
+Route::get('/account/submissions', [AccountSubmissionController::class, 'index'])
+    ->middleware('auth')
+    ->name('account.submissions.index');
+Route::get('/account/submissions/create', [AccountSubmissionController::class, 'create'])
+    ->middleware('auth')
+    ->name('account.submissions.create');
+Route::post('/account/submissions', [AccountSubmissionController::class, 'store'])
+    ->middleware('auth')
+    ->name('account.submissions.store');
+Route::get('/account/submissions/{book}/edit', [AccountSubmissionController::class, 'edit'])
+    ->whereNumber('book')
+    ->middleware('auth')
+    ->name('account.submissions.edit');
+Route::put('/account/submissions/{book}', [AccountSubmissionController::class, 'update'])
+    ->whereNumber('book')
+    ->middleware('auth')
+    ->name('account.submissions.update');
+Route::delete('/account/submissions/{book}', [AccountSubmissionController::class, 'remove'])
+    ->whereNumber('book')
+    ->middleware('auth')
+    ->name('account.submissions.remove');
+Route::post('/account/submissions/{book}/files', [AccountSubmissionController::class, 'uploadFile'])
+    ->whereNumber('book')
+    ->middleware('auth')
+    ->name('account.submissions.files.store');
+Route::delete('/account/submissions/{book}/files/{file}', [AccountSubmissionController::class, 'deleteFile'])
+    ->whereNumber('book')
+    ->whereNumber('file')
+    ->middleware('auth')
+    ->name('account.submissions.files.destroy');
+
+Route::get('/account/favorites', [AccountFavoriteController::class, 'index'])
+    ->middleware('auth')
+    ->name('account.favorites.index');
+Route::post('/account/favorites/{book}', [AccountFavoriteController::class, 'store'])
+    ->whereNumber('book')
+    ->middleware('auth')
+    ->name('account.favorites.store');
+Route::delete('/account/favorites/{book}', [AccountFavoriteController::class, 'destroy'])
+    ->whereNumber('book')
+    ->middleware('auth')
+    ->name('account.favorites.destroy');
 
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'show'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'store'])->name('password.store');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('submissions', [AdminSubmissionController::class, 'index'])->name('submissions.index');
+    Route::post('submissions/{book}/approve', [AdminSubmissionController::class, 'approve'])->whereNumber('book')->name('submissions.approve');
+    Route::post('submissions/{book}/reject', [AdminSubmissionController::class, 'reject'])->whereNumber('book')->name('submissions.reject');
+    Route::post('submissions/{book}/restore', [AdminSubmissionController::class, 'restore'])->whereNumber('book')->name('submissions.restore');
 
     Route::get('books', [AdminBookController::class, 'index'])->name('books.index');
     Route::get('books/create', [AdminBookController::class, 'create'])->name('books.create');

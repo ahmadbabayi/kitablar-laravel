@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\BookFavorite;
 use App\Models\BookFile;
 use App\Models\Language;
 use App\Models\Person;
@@ -233,6 +234,10 @@ class CatalogController extends Controller
         return view('books.show', [
             'book' => $book,
             'readableEpub' => $readableEpub,
+            'isFavorited' => auth()->check() && BookFavorite::query()
+                ->where('user_id', auth()->id())
+                ->where('book_id', $book->id)
+                ->exists(),
         ]);
     }
 }

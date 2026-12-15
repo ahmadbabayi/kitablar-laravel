@@ -80,6 +80,8 @@ class BookController extends Controller
         $data = $this->validated($request);
         $data['created_by_user_id'] = $request->user()->id;
         $data['featured'] = false;
+        $data['is_member_submission'] = false;
+        $data['review_status'] = Book::REVIEW_NONE;
 
         $book = Book::query()->create($data);
 
@@ -93,7 +95,7 @@ class BookController extends Controller
     public function show(int $book): View
     {
         $record = Book::withTrashed()
-            ->with(['language', 'authors', 'translators', 'tags', 'files', 'images', 'cover'])
+            ->with(['language', 'authors', 'translators', 'tags', 'files', 'images', 'cover', 'creator', 'reviewer'])
             ->findOrFail($book);
 
         return view('admin.books.show', ['book' => $record]);
@@ -144,7 +146,27 @@ class BookController extends Controller
         $data = $this->validated($request, $book);
         $oldStatus = $book->status;
 
-        $book->update($data);
+        if ($book->isMemberSubmission() && $data['status'] === 'published') {
+            // Do not trust the route-bound model's review state. A member edit
+            // may have moved the submission back to pending after this request
+            // resolved the model, so guard publication in the UPDATE itself.
+            $updated = Book::query()
+                ->whereKey($book->id)
+                ->where('is_member_submission', true)
+                ->where('review_status', Book::REVIEW_APPROVED)
+                ->whereNull('removed_at')
+                ->update(array_merge($data, ['updated_at' => now()]));
+
+            if ($updated === 0) {
+                return back()
+                    ->withErrors(['status' => 'Approve this member submission from the review queue before publishing it.'])
+                    ->withInput();
+            }
+
+            $book->refresh();
+        } else {
+            $book->update($data);
+        }
 
         $this->audit->record('book.updated', $book, ['status' => $book->status]);
 
@@ -186,6 +208,21 @@ class BookController extends Controller
         $record = Book::onlyTrashed()->findOrFail($book);
         $record->restore();
 
+        // A member submission is never restored straight to public view. It
+        // returns to draft and must be reviewed again.
+        if ($record->isMemberSubmission()) {
+            $record->update([
+                'status' => 'draft',
+                'review_status' => Book::REVIEW_PENDING,
+                'removed_at' => null,
+                'submitted_at' => now(),
+                'reviewed_at' => null,
+                'reviewed_by_user_id' => null,
+                'moderation_note' => null,
+                'revision' => $record->revision + 1,
+            ]);
+        }
+
         $this->audit->record('book.restored', $record);
 
         return redirect()
@@ -195,7 +232,27 @@ class BookController extends Controller
 
     public function publish(Book $book): RedirectResponse
     {
-        $book->update(['status' => 'published']);
+        if ($book->isMemberSubmission()) {
+            // The route-bound model may be stale. Re-check approval and removal
+            // in the same UPDATE that publishes the book.
+            $updated = Book::query()
+                ->whereKey($book->id)
+                ->where('is_member_submission', true)
+                ->where('review_status', Book::REVIEW_APPROVED)
+                ->whereNull('removed_at')
+                ->update(['status' => 'published', 'updated_at' => now()]);
+
+            if ($updated === 0) {
+                return back()->withErrors([
+                    'book' => 'Member submissions must be approved from the review queue before publishing.',
+                ]);
+            }
+
+            $book->refresh();
+        } else {
+            $book->update(['status' => 'published']);
+        }
+
         $this->audit->record('book.published', $book);
 
         return back()->with('status', 'Book published.');

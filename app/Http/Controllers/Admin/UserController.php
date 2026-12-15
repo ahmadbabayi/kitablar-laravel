@@ -240,7 +240,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user?->id)],
             'role' => ['required', Rule::in(['member', 'admin'])],
             'is_active' => ['sometimes', 'boolean'],
-            'password' => ['nullable', 'string', 'min:12', 'confirmed'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

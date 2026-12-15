@@ -36,14 +36,21 @@ class ManagedFileService
         'avif' => ['image/avif'],
     ];
 
-    public function storeBookFile(Book $book, UploadedFile $upload, ?string $originalName = null): BookFile
+    /**
+     * Store a book file and, optionally, run a callback in the same database
+     * transaction. Callers use the callback to move the owning book back into
+     * review, so the file record and the moderation state change commit (or
+     * roll back) together. A rollback cannot undo the filesystem write, so the
+     * stored file is deleted explicitly when the transaction fails.
+     */
+    public function storeBookFile(Book $book, UploadedFile $upload, ?string $originalName = null, ?callable $withinTransaction = null): BookFile
     {
         $format = $this->validateUpload($upload, self::FILE_FORMATS, self::MAX_FILE_BYTES);
         $path = $this->storeUpload($upload, 'books/legacy/'.$book->id.'/files', $format);
 
         try {
-            return DB::transaction(function () use ($book, $upload, $path, $format, $originalName): BookFile {
-                return BookFile::query()->create([
+            return DB::transaction(function () use ($book, $upload, $path, $format, $originalName, $withinTransaction): BookFile {
+                $file = BookFile::query()->create([
                     'book_id' => $book->id,
                     'original_name' => $this->safeOriginalName($originalName ?: $upload->getClientOriginalName(), $format),
                     'format' => $format,
@@ -54,6 +61,12 @@ class ManagedFileService
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                if ($withinTransaction !== null) {
+                    $withinTransaction($file);
+                }
+
+                return $file;
             });
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
@@ -161,12 +174,22 @@ class ManagedFileService
         }
     }
 
-    public function deleteBookFile(BookFile $file): void
+    /**
+     * Delete a book file and, optionally, run a callback in the same database
+     * transaction. The filesystem delete happens only after the transaction
+     * commits, so a failed moderation transition leaves both the row and the
+     * stored file in place.
+     */
+    public function deleteBookFile(BookFile $file, ?callable $withinTransaction = null): void
     {
         $path = $file->path;
 
-        DB::transaction(function () use ($file): void {
+        DB::transaction(function () use ($file, $withinTransaction): void {
             $file->delete();
+
+            if ($withinTransaction !== null) {
+                $withinTransaction();
+            }
         });
 
         $this->deleteIfUnreferenced($path);

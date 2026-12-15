@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="mx-auto max-w-md">
-        <h1 class="text-2xl font-bold tracking-tight">Administrator sign in</h1>
+        <h1 class="text-2xl font-bold tracking-tight">Sign in</h1>
         <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
             Sign in with your username or email address.
         </p>
@@ -61,7 +61,8 @@
         </form>
 
         <p class="mt-4 text-sm text-stone-500 dark:text-stone-400">
-            Public registration is disabled. Administrators send password setup and reset links from the administration panel.
+            Need an account?
+            <a href="{{ route('register') }}" class="font-medium text-emerald-700 hover:underline dark:text-emerald-400">Register</a>
         </p>
     </div>
 @endsection

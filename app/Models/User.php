@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -50,6 +51,14 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Expose the existing username column as the account name.
+     */
+    public function getNameAttribute(): string
+    {
+        return (string) $this->username;
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
@@ -73,5 +82,10 @@ class User extends Authenticatable
     public function canAccessAdmin(): bool
     {
         return $this->isAdmin() && $this->isActive() && $this->deleted_at === null;
+    }
+
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(BookFavorite::class);
     }
 }

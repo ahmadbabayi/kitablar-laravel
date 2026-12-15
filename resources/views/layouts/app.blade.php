@@ -22,11 +22,17 @@
                     <a href="{{ route('contact.show') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Contact</a>
                 @endif
                 @auth
+                    <a href="{{ route('account') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">My account</a>
                     @if (auth()->user()->canAccessAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="rounded-sm font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Administration</a>
                     @endif
+                    <form method="POST" action="{{ route('logout') }}" class="inline-flex">
+                        @csrf
+                        <button type="submit" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Log out</button>
+                    </form>
                 @else
-                    <a href="{{ route('login') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Sign in</a>
+                    <a href="{{ route('login') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Log in</a>
+                    <a href="{{ route('register') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Register</a>
                 @endauth
             </nav>
         </div>

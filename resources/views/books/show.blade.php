@@ -119,6 +119,33 @@
                     </ul>
                 @endif
             </section>
+
+            <section class="mt-8" aria-labelledby="favorite-heading">
+                <h2 id="favorite-heading" class="text-lg font-semibold">Favorites</h2>
+                @auth
+                    @if ($isFavorited)
+                        <form method="POST" action="{{ route('account.favorites.destroy', $book->id) }}" class="mt-3">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex items-center rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
+                                Remove from favorites
+                            </button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('account.favorites.store', $book->id) }}" class="mt-3">
+                            @csrf
+                            <button type="submit" class="inline-flex items-center rounded-md border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800">
+                                Add to favorites
+                            </button>
+                        </form>
+                    @endif
+                @else
+                    <p class="mt-2 text-stone-600 dark:text-stone-400">
+                        <a href="{{ route('login') }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Log in</a>
+                        to save this book to your favorites.
+                    </p>
+                @endauth
+            </section>
         </div>
     </article>
 @endsection

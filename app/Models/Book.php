@@ -14,6 +14,14 @@ class Book extends Model
 {
     use SoftDeletes;
 
+    public const REVIEW_NONE = 'none';
+
+    public const REVIEW_PENDING = 'pending';
+
+    public const REVIEW_APPROVED = 'approved';
+
+    public const REVIEW_REJECTED = 'rejected';
+
     protected $fillable = [
         'title',
         'slug',
@@ -26,6 +34,14 @@ class Book extends Model
         'allow_comments',
         'featured',
         'view_count',
+        'is_member_submission',
+        'review_status',
+        'submitted_at',
+        'reviewed_at',
+        'reviewed_by_user_id',
+        'moderation_note',
+        'removed_at',
+        'revision',
         'created_at',
         'updated_at',
     ];
@@ -36,9 +52,14 @@ class Book extends Model
             'allow_comments' => 'boolean',
             'featured' => 'boolean',
             'view_count' => 'integer',
+            'is_member_submission' => 'boolean',
+            'revision' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'deleted_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+            'removed_at' => 'datetime',
         ];
     }
 
@@ -49,11 +70,21 @@ class Book extends Model
 
     /**
      * The single public visibility rule used by every catalogue and media
-     * surface: only published books are visible.
+     * surface: only published books that have not been removed are visible.
      */
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'published');
+        return $query->where('status', 'published')->whereNull('removed_at');
+    }
+
+    public function scopePendingReview(Builder $query): Builder
+    {
+        return $query->where('review_status', self::REVIEW_PENDING);
+    }
+
+    public function scopeMemberSubmissions(Builder $query): Builder
+    {
+        return $query->where('is_member_submission', true);
     }
 
     public function scopeFeatured(Builder $query): Builder
@@ -170,6 +201,45 @@ class Book extends Model
     public function cover(): HasOne
     {
         return $this->hasOne(BookImage::class)->where('role', 'cover');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by_user_id');
+    }
+
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(BookFavorite::class);
+    }
+
+    public function isMemberSubmission(): bool
+    {
+        return (bool) $this->is_member_submission;
+    }
+
+    public function isRemoved(): bool
+    {
+        return $this->removed_at !== null;
+    }
+
+    public function isPendingReview(): bool
+    {
+        return $this->review_status === self::REVIEW_PENDING;
+    }
+
+    /**
+     * Whether the record may be shown on any public surface. This mirrors the
+     * published scope and is used when deciding what favorites may reveal.
+     */
+    public function isPubliclyVisible(): bool
+    {
+        return $this->isPublished() && ! $this->isRemoved() && $this->deleted_at === null;
     }
 
     public function direction(): string
