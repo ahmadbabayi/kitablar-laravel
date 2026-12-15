@@ -212,22 +212,64 @@ language filter and private-media behaviour is preserved.
 
 - Authentication uses the existing `users` table. Sign-in accepts username or
   email and is rate-limited (5 attempts per minute per login/IP). Logout is a
-  CSRF-protected POST. Public registration is disabled.
+  CSRF-protected POST. Public registration is available at `/register`,
+  rate-limited to 5 attempts per minute per IP. Registration accepts a name,
+  unique email, and confirmed password; the name maps to the existing
+  `username` login identifier. New accounts always receive the `member` role
+  and are active regardless of client-supplied role or privilege fields.
+  Email verification is not currently required or configured, so registration
+  signs the new member in immediately.
+- Ordinary members have an `/account` ("My account") page showing only their
+  own username, email, role and join date, plus a CSRF-protected "Change
+  password" form. Changing a password requires the current password and a
+  confirmed new password of at least 8 characters; only the authenticated
+  user's own password is updated, using Laravel's hashing. Passwords and hashes
+  are never displayed, prefilled, flashed back or logged. After sign-in,
+  members default to that page while administrators keep the admin dashboard
+  default. Intended destinations are preserved except that members are never
+  redirected into `/admin`. The signed-in navigation shows "My account" and a
+  CSRF-protected POST "Log out"; guest navigation is unchanged.
+- Member submissions live under `/account/submissions`. Members can create,
+  edit, upload files to, and remove only their own submissions. Ownership is
+  server-set from the authenticated user and a server-controlled
+  `is_member_submission` marker is required in addition to
+  `created_by_user_id`, so existing catalogue books never become member-editable.
+  New submissions are stored as `draft` with `review_status = pending`; edits
+  always hide the book again and increment a revision counter. Removal sets
+  `removed_at` and keeps files intact. Pending, rejected and removed records
+  remain invisible on every public surface because public queries require
+  `status = published` and `removed_at` to be null, including OPDS, downloads,
+  the reader and previously issued signed reader URLs.
+- Administrators review submissions at `/admin/submissions`. Approving requires
+  the revision shown on the review page and publishes that exact revision;
+  stale approvals are rejected. Rejecting stores an optional note. Restoring a
+  removed submission returns it to `draft` and `pending`, never directly to
+  published. Generic admin publish/edit actions cannot publish an unapproved
+  member submission. Reviewer, outcome and revision are recorded through the
+  existing audit log.
+- Private favorites live under `/account/favorites`. Members can favorite only
+  published catalogue books and remove their own favorites even after a book is
+  unpublished. A unique `(user_id, book_id)` constraint prevents duplicates.
+  Favorites never grant ownership or edit permission, and the list hides the
+  details of books that are no longer public.
 - Every `/admin` route uses `auth` plus the `admin` middleware. The middleware
   rejects anonymous users, logs out inactive accounts, and returns `403` for
   authenticated non-administrators. Deactivation, demotion or deletion removes
   access on the next request.
 - Password setup and reset use Laravel's signed, time-limited reset flow.
-  Administrators may optionally set and confirm an initial password when
-  creating an account, or replace it when editing without entering a value to
-  keep the current password. Passwords are hashed with Laravel's mechanism and
-  are never displayed, prefilled, flashed back or written to audit details.
-  Administrators can still send a setup link instead; new accounts may start
-  without a password.
+  Public registration and password reset require a confirmed password of at
+  least 8 characters. Administrators may optionally set and confirm an initial
+  password when creating an account (also 8 characters), or replace it when
+  editing without entering a value to keep the current password. Passwords are
+  hashed with Laravel's mechanism and are never displayed, prefilled, flashed
+  back or written to audit details. Administrators can still send a setup link
+  instead; new accounts may start without a password.
 - Admin dashboard, Books, Users, Files and Messages modules:
   - Books: search, status/featured filters, create, edit, publish, unpublish,
     feature, unfeature, recoverable delete and restore. Slugs are generated
     uniquely when blank and validated when supplied.
+  - Submissions: pending member submissions with revision-aware approve/reject
+    actions and a removed-submission restore queue.
   - Users: search, role/status filters, create, edit, deactivate, reactivate,
     recoverable delete, restore and password-link sending. The last active
     administrator cannot be deleted, deactivated or demoted; the check runs
