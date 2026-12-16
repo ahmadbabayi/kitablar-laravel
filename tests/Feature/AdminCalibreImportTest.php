@@ -187,8 +187,8 @@ class AdminCalibreImportTest extends TestCase
     public function test_aze_and_azb_are_preserved_and_never_cross_mapped(): void
     {
         $admin = $this->adminUser();
-        $azeId = $this->catalogLanguage('aze', 'Azerbaijani (Latin)', 'ltr');
-        $azbId = $this->catalogLanguage('azb', 'Azerbaijani (Arabic)', 'rtl');
+        $azLatnId = $this->catalogLanguage('az-Latn', 'Azerbaijani (Latin script)', 'ltr');
+        $azArabId = $this->catalogLanguage('az-Arab', 'Azerbaijani (Arabic script)', 'rtl');
 
         $this->writeExport(array_merge(
             $this->opfBook([
@@ -214,13 +214,15 @@ class AdminCalibreImportTest extends TestCase
         $token = $this->previewToken($admin);
         $this->actingAs($admin)->post('/admin/calibre-import/import', ['preview_token' => $token]);
 
-        $this->assertSame($azeId, Book::query()->where('title', 'Aze Book')->sole()->language_id);
-        $this->assertSame($azbId, Book::query()->where('title', 'Azb Book')->sole()->language_id);
+        // Calibre's aze/azb resolve to the scripted catalogue rows, each to its
+        // own language and never onto the other.
+        $this->assertSame($azLatnId, Book::query()->where('title', 'Aze Book')->sole()->language_id);
+        $this->assertSame($azArabId, Book::query()->where('title', 'Azb Book')->sole()->language_id);
 
-        // With only the azb row present, an aze source is unmapped rather than
-        // silently mapped onto azb.
+        // With only the az-Arab row present, an aze source is unmapped rather
+        // than silently mapped onto az-Arab.
         DB::table('books')->delete();
-        DB::table('languages')->where('id', $azeId)->delete();
+        DB::table('languages')->where('id', $azLatnId)->delete();
 
         Storage::disk('local')->deleteDirectory('calibre-import');
         $this->writeExport($this->opfBook([
