@@ -27,6 +27,7 @@ class Book extends Model
         'slug',
         'language_id',
         'created_by_user_id',
+        'import_identity',
         'isbn',
         'description',
         'keywords',

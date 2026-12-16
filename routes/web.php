@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\FavoriteController as AccountFavoriteController;
 use App\Http\Controllers\Account\SubmissionController as AccountSubmissionController;
 use App\Http\Controllers\Admin\BookController as AdminBookController;
+use App\Http\Controllers\Admin\CalibreImportController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FileController as AdminFileController;
 use App\Http\Controllers\Admin\MessageController as AdminMessageController;
@@ -150,6 +151,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('books/{book:id}/files', [AdminBookController::class, 'files'])->whereNumber('book')->name('books.files.index');
     Route::get('books/{book:id}/files/create', [AdminBookController::class, 'createFile'])->whereNumber('book')->name('books.files.create');
     Route::post('books/{book:id}/files', [AdminBookController::class, 'storeFile'])->whereNumber('book')->name('books.files.store');
+
+    Route::get('calibre-import', [CalibreImportController::class, 'index'])->name('calibre-import.index');
+    Route::get('calibre-import/preview', [CalibreImportController::class, 'index'])->name('calibre-import.preview');
+    Route::post('calibre-import', [CalibreImportController::class, 'import'])->name('calibre-import.import');
+    Route::post('calibre-import/import', [CalibreImportController::class, 'import'])->name('calibre-import.store');
 
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
     Route::get('users/create', [AdminUserController::class, 'create'])->name('users.create');
