@@ -6,6 +6,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +33,15 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('register', function (Request $request): Limit {
             return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('password-email', function (Request $request): array {
+            $email = Str::lower((string) $request->input('email'));
+
+            return [
+                Limit::perMinute(5)->by('password:'.$email.'|'.$request->ip()),
+                Limit::perMinute(10)->by('password-ip:'.$request->ip()),
+            ];
         });
     }
 }

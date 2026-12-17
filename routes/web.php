@@ -124,6 +124,13 @@ Route::delete('/account/favorites/{book}', [AccountFavoriteController::class, 'd
     ->middleware('auth')
     ->name('account.favorites.destroy');
 
+Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])
+    ->middleware('guest')
+    ->name('password.request');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+    ->middleware(['guest', 'throttle:password-email'])
+    ->name('password.email');
+
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'show'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'store'])->name('password.store');
 

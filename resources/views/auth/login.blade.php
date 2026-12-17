@@ -62,7 +62,11 @@
 
         <p class="mt-4 text-sm text-stone-500 dark:text-stone-400">
             Need an account?
-            <a href="{{ route('register') }}" class="font-medium text-emerald-700 hover:underline dark:text-emerald-400">Register</a>
+            <a href="{{ route('register') }}" class="font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Register</a>
+        </p>
+        <p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
+            Can't remember your password?
+            <a href="{{ route('password.request') }}" class="font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Reset your password</a>
         </p>
     </div>
 @endsection
