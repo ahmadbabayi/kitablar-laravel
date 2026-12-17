@@ -11,25 +11,56 @@
         <a href="{{ route('admin.books.create') }}" class="inline-flex items-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">New book</a>
     </div>
 
-    <form method="GET" action="{{ route('admin.books.index') }}" class="mt-6 flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:flex-row sm:items-end dark:border-stone-800 dark:bg-stone-900">
-        <div class="min-w-0 flex-1">
-            <label for="book-search" class="block text-sm font-medium">Search</label>
-            <input id="book-search" name="q" type="search" value="{{ $search }}" dir="auto" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+    <form method="GET" action="{{ route('admin.books.index') }}" class="mt-6 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="min-w-0 sm:col-span-2 xl:col-span-1">
+                <label for="book-search" class="block text-sm font-medium">Search</label>
+                <input id="book-search" name="q" type="search" value="{{ $search }}" dir="auto" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+            </div>
+            <div class="min-w-0">
+                <label for="book-author" class="block text-sm font-medium">Author</label>
+                <input id="book-author" name="author" type="search" value="{{ $author }}" dir="auto" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+            </div>
+            <div>
+                <label for="book-language" class="block text-sm font-medium">Language</label>
+                <select id="book-language" name="language" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+                    <option value="" @selected($selectedLanguage === null)>All languages</option>
+                    @foreach ($languages as $language)
+                        <option value="{{ $language->id }}" @selected($selectedLanguage?->id === $language->id)>{{ $language->label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="book-format" class="block text-sm font-medium">Format</label>
+                <select id="book-format" name="format" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+                    <option value="" @selected($selectedFormat === null)>All formats</option>
+                    @foreach ($formats as $formatOption)
+                        <option value="{{ $formatOption }}" @selected($selectedFormat === $formatOption)>{{ strtoupper($formatOption) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="book-status" class="block text-sm font-medium">Status</label>
+                <select id="book-status" name="status" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
+                    <option value="" @selected($status === null)>All active</option>
+                    <option value="published" @selected($status === 'published')>Published</option>
+                    <option value="draft" @selected($status === 'draft')>Draft</option>
+                    <option value="deleted" @selected($status === 'deleted')>Deleted</option>
+                </select>
+            </div>
+            <div class="flex items-end pb-2">
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="featured" value="1" @checked($featured) class="rounded border-stone-300">
+                    Featured only
+                </label>
+            </div>
         </div>
-        <div>
-            <label for="book-status" class="block text-sm font-medium">Status</label>
-            <select id="book-status" name="status" class="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-950">
-                <option value="" @selected($status === null)>All active</option>
-                <option value="published" @selected($status === 'published')>Published</option>
-                <option value="draft" @selected($status === 'draft')>Draft</option>
-                <option value="deleted" @selected($status === 'deleted')>Deleted</option>
-            </select>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button type="submit" class="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">Filter</button>
+            @if ($filtersActive)
+                <a href="{{ route('admin.books.index') }}" class="text-sm font-medium text-stone-600 hover:underline dark:text-stone-400">Clear filters</a>
+            @endif
         </div>
-        <label class="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="featured" value="1" @checked($featured) class="rounded border-stone-300">
-            Featured only
-        </label>
-        <button type="submit" class="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">Filter</button>
     </form>
 
     <div class="mt-6 overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900">

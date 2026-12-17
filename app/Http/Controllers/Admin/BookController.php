@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Models\BookFile;
 use App\Models\Language;
 use App\Services\Admin\AuditLogger;
 use App\Services\Admin\ManagedFileService;
@@ -52,6 +53,69 @@ class BookController extends Controller
             });
         }
 
+        $languages = $this->languages();
+
+        $rawLanguage = $request->query('language');
+        $selectedLanguage = null;
+
+        if (is_string($rawLanguage) && ctype_digit($rawLanguage)) {
+            $selectedLanguage = $languages->firstWhere('id', (int) $rawLanguage);
+        }
+
+        if ($selectedLanguage !== null) {
+            $query->where('language_id', $selectedLanguage->id);
+        }
+
+        $author = $request->query('author');
+        $author = is_string($author) ? trim($author) : '';
+
+        if ($author !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $author);
+            $pattern = '%'.$escaped.'%';
+
+            // Only the book's author relationship counts here; translators and
+            // other contributors must not satisfy an author-name search.
+            $query->whereHas('authors', function ($people) use ($pattern): void {
+                $people->whereRaw("people.name LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        $formats = BookFile::query()
+            ->select('format')
+            ->whereNotNull('format')
+            ->distinct()
+            ->orderBy('format')
+            ->pluck('format')
+            ->map(fn (mixed $format): string => strtolower((string) $format))
+            ->filter(fn (string $format): bool => $format !== '')
+            ->unique()
+            ->sort()
+            ->values();
+
+        $rawFormat = $request->query('format');
+        $selectedFormat = null;
+
+        if (is_string($rawFormat)) {
+            $candidate = strtolower(trim($rawFormat));
+
+            if ($candidate !== '' && $formats->contains($candidate)) {
+                $selectedFormat = $candidate;
+            }
+        }
+
+        if ($selectedFormat !== null) {
+            // The existence check keeps a book that has more than one matching
+            // file to a single row.
+            $query->withDownloadableFormat($selectedFormat);
+        }
+
+        $filtersActive = $search !== ''
+            || $status !== null
+            || $request->query('featured') === '1'
+            || $selectedLanguage !== null
+            || $author !== ''
+            || $selectedFormat !== null;
+
         $books = $query
             ->with(['language', 'authors'])
             ->orderByDesc('updated_at')
@@ -62,8 +126,14 @@ class BookController extends Controller
         return view('admin.books.index', [
             'books' => $books,
             'search' => $search,
+            'author' => $author,
             'status' => $status,
             'featured' => $request->query('featured') === '1',
+            'languages' => $languages,
+            'selectedLanguage' => $selectedLanguage,
+            'formats' => $formats,
+            'selectedFormat' => $selectedFormat,
+            'filtersActive' => $filtersActive,
         ]);
     }
 
