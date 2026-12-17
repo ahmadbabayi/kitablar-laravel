@@ -107,15 +107,25 @@
     </section>
 
     <section class="mt-8" aria-labelledby="admin-book-images">
-        <h2 id="admin-book-images" class="text-xl font-semibold">Covers and images</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="admin-book-images" class="text-xl font-semibold">Covers and images</h2>
+            <a href="{{ route('admin.books.images.create', $book->id) }}" class="rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">Add image</a>
+        </div>
         @if ($book->images->isEmpty())
             <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">No images.</p>
         @else
             <ul role="list" class="mt-3 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
                 @foreach ($book->images as $image)
-                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                        <span>{{ ucfirst($image->role) }} #{{ $image->id }}</span>
-                        <a href="{{ route('admin.files.show', [$image->role === 'cover' ? 'cover' : 'gallery', $image->id]) }}" class="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Manage image</a>
+                    @php($imageKind = $image->role === 'cover' ? 'cover' : 'gallery')
+                    <li class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                        <span class="min-w-0 flex-1 break-words">
+                            @if ($imageKind === 'cover')
+                                Cover
+                            @else
+                                {{ ucfirst($image->role) }} #{{ $image->id }}
+                            @endif
+                        </span>
+                        <a href="{{ route('admin.files.show', [$imageKind, $image->id]) }}" class="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Manage image</a>
                     </li>
                 @endforeach
             </ul>

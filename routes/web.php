@@ -168,6 +168,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('books/{book:id}/files', [AdminBookController::class, 'files'])->whereNumber('book')->name('books.files.index');
     Route::get('books/{book:id}/files/create', [AdminBookController::class, 'createFile'])->whereNumber('book')->name('books.files.create');
     Route::post('books/{book:id}/files', [AdminBookController::class, 'storeFile'])->whereNumber('book')->name('books.files.store');
+    Route::get('books/{book:id}/images/create', [AdminBookController::class, 'createImage'])->whereNumber('book')->name('books.images.create');
+    Route::post('books/{book:id}/images', [AdminBookController::class, 'storeImage'])->whereNumber('book')->name('books.images.store');
 
     Route::get('calibre-import', [CalibreImportController::class, 'index'])->name('calibre-import.index');
     Route::get('calibre-import/preview', [CalibreImportController::class, 'index'])->name('calibre-import.preview');

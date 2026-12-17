@@ -209,6 +209,35 @@ class BookController extends Controller
             ->with('status', 'Book file uploaded.');
     }
 
+    public function createImage(int $book): View
+    {
+        $record = Book::withTrashed()->findOrFail($book);
+
+        return view('admin.books.images.create', ['book' => $record]);
+    }
+
+    /**
+     * Store a supplementary image for the routed book. The role is forced to
+     * "gallery", so this can never create or replace the cover even when the
+     * book has no cover yet.
+     */
+    public function storeImage(Request $request, int $book): RedirectResponse
+    {
+        $record = Book::withTrashed()->findOrFail($book);
+
+        $data = $request->validate([
+            'upload' => ['required', 'file'],
+            'alt_text' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $image = $this->files->storeImage($record, $request->file('upload'), 'gallery', $data['alt_text'] ?? null);
+        $this->audit->record('file.uploaded', $image, ['kind' => $image->role]);
+
+        return redirect()
+            ->route('admin.books.show', $record->id)
+            ->with('status', 'Supplementary image uploaded.');
+    }
+
     public function edit(Book $book): View
     {
         return view('admin.books.edit', [
