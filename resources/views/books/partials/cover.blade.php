@@ -15,9 +15,9 @@
             onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
         >
         <div hidden class="absolute inset-0">
-            @include('books.partials.placeholder', ['label' => 'Cover unavailable'])
+            @include('books.partials.placeholder', ['book' => $book, 'label' => 'Cover unavailable'])
         </div>
     @else
-        @include('books.partials.placeholder', ['label' => 'No cover available'])
+        @include('books.partials.placeholder', ['book' => $book, 'label' => 'No cover available'])
     @endif
 </div>
