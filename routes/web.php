@@ -28,6 +28,12 @@ Route::get('/books', [CatalogController::class, 'index'])->name('books.index');
 
 Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
 
+Route::get('/contact/captcha', [ContactController::class, 'captcha'])->name('contact.captcha');
+
+Route::post('/contact/captcha/reload', [ContactController::class, 'reloadCaptcha'])
+    ->middleware('throttle:contact-captcha')
+    ->name('contact.captcha.reload');
+
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('contact.store');
