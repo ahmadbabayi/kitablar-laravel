@@ -31,11 +31,12 @@ class HomepageNavigationTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('A local catalogue of books');
+        $response->assertSee('Explore books in Azerbaijani Turkish and other languages');
+        $response->assertSee('Search by title, author, or translator. Read online or download books in the formats available.');
         $response->assertSee('Kitablar');
         $response->assertSee('action="'.route('books.index').'"', false);
         $response->assertSee('name="q"', false);
-        $response->assertSee('Browse the full catalogue');
+        $response->assertSee('Browse all books');
         $response->assertSee(route('books.index'), false);
         $response->assertSee('Recent in the catalogue.');
     }
@@ -63,6 +64,28 @@ class HomepageNavigationTest extends TestCase
                 ->assertSee('OPDS Catalog')
                 ->assertSee('href="'.route('opds.index').'"', false);
         }
+    }
+
+    public function test_homepage_browse_by_language_links_use_the_existing_language_filter(): void
+    {
+        $this->catalogLanguage('en', 'English', 'ltr');
+        $this->catalogLanguage('fa', 'Persian', 'rtl');
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('Browse by language');
+        $response->assertSee('English');
+        $response->assertSee('Persian');
+        $response->assertSee(route('books.index', ['lang' => 'en']), false);
+        $response->assertSee(route('books.index', ['lang' => 'fa']), false);
+    }
+
+    public function test_homepage_omits_browse_by_language_when_no_languages_exist(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('Browse by language');
     }
 
     public function test_books_path_is_the_complete_catalogue(): void

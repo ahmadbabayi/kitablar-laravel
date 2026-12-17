@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\Language;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,9 +57,17 @@ class HomeController extends Controller
             ->limit(6)
             ->get();
 
+        // Reuse the same language list and order the catalogue filter offers,
+        // so the homepage links open the existing language filter.
+        $languages = Language::query()
+            ->orderBy('label')
+            ->orderBy('code')
+            ->get();
+
         return view('home', [
             'recent' => $recent,
             'featured' => $featured,
+            'languages' => $languages,
         ]);
     }
 }
