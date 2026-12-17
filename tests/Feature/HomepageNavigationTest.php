@@ -56,13 +56,17 @@ class HomepageNavigationTest extends TestCase
             ->assertDontSee('Register');
     }
 
-    public function test_public_footer_links_to_the_opds_catalog(): void
+    public function test_public_footer_links_site_information_and_the_opds_guide(): void
     {
         foreach (['/', '/books'] as $path) {
             $this->get($path)
                 ->assertOk()
-                ->assertSee('OPDS Catalog')
-                ->assertSee('href="'.route('opds.index').'"', false);
+                ->assertSee('About Kitablar')
+                ->assertSee('Contact and support')
+                ->assertSee('OPDS guide')
+                ->assertSee('href="'.route('home').'"', false)
+                ->assertSee('href="'.route('contact.show').'"', false)
+                ->assertSee('href="'.route('opds.guide').'"', false);
         }
     }
 

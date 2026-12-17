@@ -33,6 +33,8 @@ Route::post('/contact', [ContactController::class, 'store'])
 
 Route::get('/opds', [OpdsController::class, 'index'])->name('opds.index');
 
+Route::get('/opds-guide', [OpdsController::class, 'guide'])->name('opds.guide');
+
 Route::get('/books/{slug}/cover', [BookMediaController::class, 'cover'])
     ->name('books.cover');
 

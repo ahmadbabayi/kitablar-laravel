@@ -1,3 +1,5 @@
+@php($showFooter = false)
+
 @extends('layouts.app')
 
 @section('title', 'Read '.$book->title.' — Kitablar')

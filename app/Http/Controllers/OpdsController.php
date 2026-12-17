@@ -4,12 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\BookFile;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class OpdsController extends Controller
 {
     private const PER_PAGE = 50;
+
+    /**
+     * Human-readable guide for readers who want to add the feed to a
+     * compatible reading app. Kept separate from the machine-readable feed.
+     */
+    public function guide(): View
+    {
+        return view('opds.guide', [
+            'feedUrl' => route('opds.index'),
+        ]);
+    }
 
     public function index(Request $request): Response
     {
