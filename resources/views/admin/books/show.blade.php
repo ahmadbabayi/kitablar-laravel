@@ -121,4 +121,24 @@
             </ul>
         @endif
     </section>
+
+    <section class="mt-8" aria-labelledby="admin-book-telegram">
+        <h2 id="admin-book-telegram" class="text-xl font-semibold">Send to Telegram</h2>
+        @if ($book->status === 'published' && ! $book->trashed())
+            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
+                Posts the real cover, then each registered PDF or EPUB in file order, then a details message to the channel.
+            </p>
+            <form
+                method="POST"
+                action="{{ route('admin.books.telegram.send', $book->id) }}"
+                class="mt-3"
+                data-confirm="Send “{{ $book->title }}” to {{ $telegramChannel ?? 'the configured channel' }}? This posts to the channel immediately and cannot be undone."
+            >
+                @csrf
+                <button type="submit" class="inline-flex items-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Send to Telegram</button>
+            </form>
+        @else
+            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">Only published books can be sent to Telegram.</p>
+        @endif
+    </section>
 @endsection

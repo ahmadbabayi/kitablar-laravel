@@ -8,9 +8,11 @@ use App\Models\BookFile;
 use App\Models\Language;
 use App\Services\Admin\AuditLogger;
 use App\Services\Admin\ManagedFileService;
+use App\Services\Telegram\TelegramBookSender;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +21,7 @@ class BookController extends Controller
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ManagedFileService $files,
+        private readonly TelegramBookSender $telegram,
     ) {
     }
 
@@ -168,7 +171,10 @@ class BookController extends Controller
             ->with(['language', 'authors', 'translators', 'tags', 'files', 'images', 'cover', 'creator', 'reviewer'])
             ->findOrFail($book);
 
-        return view('admin.books.show', ['book' => $record]);
+        return view('admin.books.show', [
+            'book' => $record,
+            'telegramChannel' => $this->telegram->destination(),
+        ]);
     }
 
     public function files(int $book): View
@@ -350,6 +356,53 @@ class BookController extends Controller
         $this->audit->record('book.unfeatured', $book);
 
         return back()->with('status', 'Book removed from featured selections.');
+    }
+
+    /**
+     * Manually publish one published book to the configured Telegram channel.
+     * This never runs automatically: it is triggered only by this admin POST,
+     * and it refuses a book that is not published.
+     */
+    public function sendToTelegram(Book $book): RedirectResponse
+    {
+        if (! $book->isPublished()) {
+            return back()->withErrors([
+                'telegram' => 'Only a published book can be sent to Telegram.',
+            ]);
+        }
+
+        // One send per book at a time. The lock is released in every path so a
+        // failure never leaves the book stuck.
+        $lock = Cache::lock(TelegramBookSender::lockKey($book->id), 300);
+
+        if (! $lock->get()) {
+            return back()->withErrors([
+                'telegram' => 'A Telegram send for this book is already in progress. Wait for it to finish, then check the channel before trying again.',
+            ]);
+        }
+
+        try {
+            $book->load(['authors', 'cover', 'files']);
+            $result = $this->telegram->send($book);
+        } finally {
+            $lock->release();
+        }
+
+        $channel = $this->telegram->destination();
+
+        if ($result->isSent()) {
+            $this->audit->record('book.telegram_sent', $book, [
+                'steps' => count($result->succeeded()),
+            ]);
+
+            return back()->with('status', $result->summary($book->title, $channel));
+        }
+
+        $this->audit->record('book.telegram_send_failed', $book, [
+            'failed_step' => $result->failedStep() ?? 'preflight',
+        ]);
+
+        return back()->withErrors(['telegram' => $result->summary($book->title, $channel)]);
     }
 
     /**

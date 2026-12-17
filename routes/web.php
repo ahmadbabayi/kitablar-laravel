@@ -164,6 +164,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('books/{book:id}/unpublish', [AdminBookController::class, 'unpublish'])->whereNumber('book')->name('books.unpublish');
     Route::post('books/{book:id}/feature', [AdminBookController::class, 'feature'])->whereNumber('book')->name('books.feature');
     Route::post('books/{book:id}/unfeature', [AdminBookController::class, 'unfeature'])->whereNumber('book')->name('books.unfeature');
+    Route::post('books/{book:id}/telegram', [AdminBookController::class, 'sendToTelegram'])->whereNumber('book')->name('books.telegram.send');
     Route::get('books/{book:id}/files', [AdminBookController::class, 'files'])->whereNumber('book')->name('books.files.index');
     Route::get('books/{book:id}/files/create', [AdminBookController::class, 'createFile'])->whereNumber('book')->name('books.files.create');
     Route::post('books/{book:id}/files', [AdminBookController::class, 'storeFile'])->whereNumber('book')->name('books.files.store');
