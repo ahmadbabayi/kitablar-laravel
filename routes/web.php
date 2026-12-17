@@ -17,6 +17,7 @@ use App\Http\Controllers\BookMediaController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LessonController;
 use App\Http\Controllers\OpdsController;
 use App\Http\Controllers\ReaderController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,12 @@ Route::post('/contact', [ContactController::class, 'store'])
 Route::get('/opds', [OpdsController::class, 'index'])->name('opds.index');
 
 Route::get('/opds-guide', [OpdsController::class, 'guide'])->name('opds.guide');
+
+Route::get('/learn/azerbaijani', [LessonController::class, 'index'])->name('lessons.index');
+
+Route::get('/learn/azerbaijani/{lesson}', [LessonController::class, 'show'])
+    ->where('lesson', '[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->name('lessons.show');
 
 Route::get('/books/{slug}/cover', [BookMediaController::class, 'cover'])
     ->name('books.cover');

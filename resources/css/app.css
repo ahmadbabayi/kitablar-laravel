@@ -42,3 +42,101 @@
         background-color: rgb(28 25 23 / 0.5);
     }
 }
+
+/* Typography for imported lesson articles. The Markdown renders to a small
+   set of GFM elements, so these are the only hooks needed. */
+@layer components {
+    .lesson-content {
+        line-height: 1.9;
+    }
+
+    .lesson-content :where(p, ul, ol, blockquote, pre) {
+        margin-block: 0.75rem;
+    }
+
+    .lesson-content :where(h1, h2, h3, h4, h5, h6) {
+        margin-block-start: 1.75rem;
+        margin-block-end: 0.5rem;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .lesson-content h1 { font-size: 1.5rem; }
+    .lesson-content h2 { font-size: 1.375rem; }
+    .lesson-content h3 { font-size: 1.25rem; }
+    .lesson-content h4 { font-size: 1.125rem; }
+    .lesson-content :where(h5, h6) { font-size: 1rem; }
+
+    .lesson-content ul {
+        list-style: disc;
+        padding-inline-start: 1.5rem;
+    }
+
+    .lesson-content ol {
+        list-style: decimal;
+        padding-inline-start: 1.5rem;
+    }
+
+    .lesson-content blockquote {
+        border-inline-start: 3px solid var(--color-emerald-200);
+        border-start-start-radius: 0.375rem;
+        border-end-start-radius: 0.375rem;
+        background-color: color-mix(in oklab, var(--color-emerald-50) 60%, transparent);
+        padding: 0.5rem 1rem;
+        color: var(--color-stone-700);
+    }
+
+    .lesson-content pre {
+        overflow-x: auto;
+        border: 1px solid var(--color-stone-200);
+        border-radius: 0.5rem;
+        background-color: var(--color-stone-100);
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+    }
+
+    .lesson-content code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.875em;
+    }
+
+    .lesson-content :not(pre) > code {
+        border-radius: 0.25rem;
+        background-color: var(--color-stone-100);
+        padding: 0.1rem 0.3rem;
+    }
+
+    .lesson-content a {
+        color: var(--color-emerald-700);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        overflow-wrap: anywhere;
+    }
+
+    /* Isolate Azerbaijani Latin examples so RTL punctuation next to them
+       cannot reorder the surrounding Persian text. */
+    .lesson-content [data-lesson-example] {
+        unicode-bidi: isolate;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        .lesson-content blockquote {
+            border-inline-start-color: var(--color-emerald-800);
+            background-color: color-mix(in oklab, var(--color-emerald-950) 60%, transparent);
+            color: var(--color-stone-300);
+        }
+
+        .lesson-content pre {
+            border-color: var(--color-stone-700);
+            background-color: var(--color-stone-900);
+        }
+
+        .lesson-content :not(pre) > code {
+            background-color: var(--color-stone-800);
+        }
+
+        .lesson-content a {
+            color: var(--color-emerald-400);
+        }
+    }
+}

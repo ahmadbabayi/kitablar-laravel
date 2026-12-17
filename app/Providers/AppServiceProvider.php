@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Content\LessonRepository;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,7 +16,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The lesson series is read-only, version-controlled content; one
+        // instance per request is enough, so cache it as a singleton.
+        $this->app->singleton(
+            LessonRepository::class,
+            fn () => new LessonRepository(resource_path('content/lessons/azerbaijani'))
+        );
     }
 
     /**

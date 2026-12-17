@@ -89,4 +89,19 @@
             </ul>
         </section>
     @endif
+
+    <section lang="fa" dir="rtl" class="mt-12 border-t border-stone-200 pt-8 dark:border-stone-800" aria-labelledby="lessons-heading">
+        <h2 id="lessons-heading" class="text-2xl font-bold tracking-tight">آموزش صحیح و اصولی زبان ترکی آذربایجانی</h2>
+        <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
+            این درس‌ها بر پایهٔ منابع دستور زبان و زبان‌شناسی ترکی آذربایجانی تدوین شده‌اند. ترکی آذربایجانی و ترکی استانبولی دو زبان خویشاوند اما متمایزند؛ در این مجموعه، ساختار و کاربرد زبان با مثال‌ها و اصطلاحات خودِ ترکی آذربایجانی توضیح داده می‌شود.
+        </p>
+        <p class="mt-4">
+            <a
+                href="{{ route('lessons.index') }}"
+                class="rounded-sm text-emerald-700 underline underline-offset-2 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300"
+            >
+                مشاهدهٔ فهرست درس‌ها
+            </a>
+        </p>
+    </section>
 @endsection
