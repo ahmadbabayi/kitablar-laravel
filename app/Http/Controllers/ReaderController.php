@@ -45,6 +45,7 @@ class ReaderController extends Controller
                 'file' => $record,
                 'epubUrl' => $epubUrl,
                 'downloadUrl' => route('books.files.download', [$book->slug, $record->id]),
+                'fontDataUrl' => $this->vazirmatnFontDataUrl(),
             ])
             ->header('Content-Type', 'text/html; charset=UTF-8')
             ->header('Content-Security-Policy', $this->contentSecurityPolicy())
@@ -99,6 +100,30 @@ class ReaderController extends Controller
         }
 
         return [$book, $record, $absolute];
+    }
+
+    /**
+     * Reuse the bundled, self-hosted Vazirmatn as a data: URL so the opaque-origin
+     * chapter iframe can render Arabic-script text with the site's font without
+     * loosening the frame's CSP or exposing new font endpoints. Returns null when
+     * the asset is unavailable, in which case the reader falls back to its serif
+     * stack.
+     */
+    private function vazirmatnFontDataUrl(): ?string
+    {
+        $path = resource_path('fonts/vazirmatn/Vazirmatn-Variable.woff2');
+
+        if (! is_file($path) || ! is_readable($path)) {
+            return null;
+        }
+
+        $contents = @file_get_contents($path);
+
+        if ($contents === false || $contents === '') {
+            return null;
+        }
+
+        return 'data:font/woff2;base64,'.base64_encode($contents);
     }
 
     private function contentSecurityPolicy(): string

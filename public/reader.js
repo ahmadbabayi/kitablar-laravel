@@ -41,19 +41,38 @@
     var pendingLocation = false;
     var ready = false;
     var timeoutId = window.setTimeout(function () {
-        if (!ready) {
-            showError();
+        if (!ready && statusElement) {
+            statusElement.textContent = 'Still loading…';
         }
     }, 20000);
 
     var chapterCsp = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; "
         + "font-src data:; media-src data:; script-src 'none'; connect-src 'none'; "
         + "form-action 'none'; base-uri 'none'; frame-src 'none'";
-    var readerCss = 'html{color-scheme:light dark;}'
-        + 'body{margin:0;padding:1.5rem;line-height:1.6;background:transparent;color:#1c1917;'
-        + 'font-family:ui-serif,Georgia,serif;overflow-wrap:break-word;}'
+
+    // The bundled, self-hosted Vazirmatn is handed to the reader as a data: URL
+    // because the opaque-origin chapter iframe cannot load the site's font
+    // endpoint. Its Arabic-script unicode-range matches the UI copy, so Latin
+    // text, ASCII digits, punctuation and emoji fall through to the serif stack
+    // below. The font-src data: directive in chapterCsp already permits this.
+    var fontDataUrl = typeof config.fontDataUrl === 'string' ? config.fontDataUrl : '';
+    var fontFace = fontDataUrl === '' ? '' : '@font-face{font-family:"Vazirmatn";'
+        + 'src:url("' + fontDataUrl + '") format("woff2");'
+        + 'font-weight:100 900;font-style:normal;font-display:swap;'
+        + 'unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D;}';
+    var readerCss = fontFace
+        + 'html{color-scheme:light dark;}'
+        + 'body{margin:0;padding:1.5rem;font-size:20px;line-height:1.8;background:transparent;color:#1c1917;'
+        + 'font-family:"Vazirmatn",ui-serif,Georgia,serif;overflow-wrap:break-word;}'
         + 'img,svg{max-width:100%;height:auto;}'
         + '@media (prefers-color-scheme:dark){body{color:#f5f5f4;}}';
+
+    // Keep the reader chrome's own document consistent with the chapter typography.
+    if (fontDataUrl !== '') {
+        var chromeStyle = document.createElement('style');
+        chromeStyle.textContent = fontFace + 'body{font-family:"Vazirmatn",ui-sans-serif,system-ui,sans-serif;}';
+        document.head.appendChild(chromeStyle);
+    }
 
     try {
         book = window.ePub(config.epubUrl, {
@@ -232,13 +251,16 @@
         }
 
         var body = parsed && parsed.body ? parsed.body.innerHTML : '';
+        // Reader defaults come last so the 20px body size and Vazirmatn stack win
+        // at equal specificity, while the EPUB's own element rules (higher
+        // specificity) still apply. @font-face is order-independent.
         var head = '<meta charset="utf-8">'
             + '<meta name="viewport" content="width=device-width, initial-scale=1">'
             + '<meta http-equiv="Content-Security-Policy" content="' + chapterCsp + '">'
-            + '<style>' + readerCss + '</style>'
             + styles.map(function (css) {
                 return '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>';
-            }).join('');
+            }).join('')
+            + '<style>' + readerCss + '</style>';
 
         return '<!DOCTYPE html><html lang="' + escapeAttribute(language) + '" dir="' + direction + '">'
             + '<head>' + head + '</head><body>' + body + '</body></html>';

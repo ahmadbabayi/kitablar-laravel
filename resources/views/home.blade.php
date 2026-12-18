@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kitablar — Local book catalogue')
+@section('title', 'Kitablar — Azerbaijani Digital Library')
 
 @section('content')
     <section class="overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm sm:p-8 dark:border-emerald-900 dark:bg-emerald-950/40" aria-labelledby="home-heading">
