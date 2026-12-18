@@ -26,6 +26,17 @@
             </ul>
         </section>
 
+        <section class="mt-8 border-t border-stone-200 pt-8 dark:border-stone-800" aria-labelledby="about-telegram-heading">
+            <h2 id="about-telegram-heading" class="text-xl font-semibold tracking-tight">Follow Kitablar</h2>
+            <p class="mt-2 text-stone-700 dark:text-stone-300">
+                Kitablar also has a Telegram channel you can follow:
+                <a href="https://t.me/kitablar" class="inline-flex items-center gap-2 rounded-sm text-emerald-700 underline underline-offset-2 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
+                    <img src="{{ asset('images/telegram.png') }}" alt="" width="20" height="20" class="h-5 w-5">
+                    <span>Kitablar on Telegram</span>
+                </a>.
+            </p>
+        </section>
+
         <section class="mt-8 border-t border-stone-200 pt-8 dark:border-stone-800" aria-labelledby="about-search-heading">
             <h2 id="about-search-heading" class="text-xl font-semibold tracking-tight">Start with the catalogue</h2>
             <p class="mt-2 text-stone-700 dark:text-stone-300">

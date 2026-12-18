@@ -51,6 +51,9 @@
                         <a href="{{ route('contact.show') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Contact and support</a>
                     @endif
                     <a href="{{ route('opds.guide') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">OPDS guide</a>
+                    <a href="https://t.me/kitablar" aria-label="Kitablar on Telegram" class="inline-flex items-center rounded-sm hover:underline hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:hover:text-emerald-300">
+                        <img src="{{ asset('images/telegram.png') }}" alt="" width="16" height="16" class="h-4 w-4">
+                    </a>
                 </nav>
                 <p class="mt-3">Books and files are served privately from this catalogue.</p>
             </div>
