@@ -6,8 +6,27 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Vazirmatn leads the shared UI stack: its Arabic-script unicode-range
+       (declared on the @font-face below) makes it the first match for
+       Persian/Arabic glyphs, while Latin letters, ASCII digits, punctuation
+       and emoji skip past it to the existing sans stack. */
+    --font-sans: 'Vazirmatn', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Self-hosted Vazirmatn, bundled from the upstream project
+   (https://github.com/rastikerdar/vazirmatn, tag v33.003, file
+   fonts/webfonts/Vazirmatn[wght].woff2). The variable file covers weights
+   100-900 and is licensed under the SIL OFL 1.1; see
+   resources/fonts/vazirmatn/OFL.txt. This is the only copy of the font in
+   the UI: there is no CDN and no device-font fallback. */
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200D;
 }
 
 @layer base {
