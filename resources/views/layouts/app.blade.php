@@ -46,7 +46,7 @@
         <footer class="border-t border-stone-200 dark:border-stone-800">
             <div class="mx-auto max-w-6xl px-4 py-6 text-sm text-stone-500 sm:px-6 lg:px-8 dark:text-stone-400">
                 <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2">
-                    <a href="{{ route('home') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">About Kitablar</a>
+                    <a href="{{ route('about') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">About Kitablar</a>
                     @if (Route::has('contact.show'))
                         <a href="{{ route('contact.show') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Contact and support</a>
                     @endif

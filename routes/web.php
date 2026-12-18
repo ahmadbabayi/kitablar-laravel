@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CalibreImportController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FileController as AdminFileController;
 use App\Http\Controllers\Admin\MessageController as AdminMessageController;
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\SubmissionController as AdminSubmissionController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -23,6 +24,8 @@ use App\Http\Controllers\ReaderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::get('/about', [AboutController::class, 'show'])->name('about');
 
 Route::get('/books', [CatalogController::class, 'index'])->name('books.index');
 
