@@ -56,10 +56,11 @@ class OpdsGuideTest extends TestCase
         );
 
         // The feed route itself keeps its OPDS content type and XML body.
+        // The root is now an OPDS 1.2 navigation feed.
         $feed = $this->get('/opds');
 
         $feed->assertOk();
-        $feed->assertHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=acquisition; charset=UTF-8');
+        $feed->assertHeader('Content-Type', 'application/atom+xml;profile=opds-catalog;kind=navigation; charset=UTF-8');
         $this->assertStringStartsWith('<?xml', $feed->getContent());
     }
 

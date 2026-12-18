@@ -43,6 +43,22 @@ Route::post('/contact', [ContactController::class, 'store'])
 
 Route::get('/opds', [OpdsController::class, 'index'])->name('opds.index');
 
+Route::get('/opds/books', [OpdsController::class, 'books'])->name('opds.books');
+
+Route::get('/opds/formats', [OpdsController::class, 'formats'])->name('opds.formats');
+
+Route::get('/opds/formats/{format}', [OpdsController::class, 'format'])
+    ->where('format', 'pdf|epub|doc|txt|html')
+    ->name('opds.format');
+
+Route::get('/opds/languages/{language}', [OpdsController::class, 'language'])
+    ->where('language', '[A-Za-z0-9_-]+')
+    ->name('opds.language');
+
+Route::get('/opds/search', [OpdsController::class, 'search'])->name('opds.search');
+
+Route::get('/opds/opensearch', [OpdsController::class, 'opensearch'])->name('opds.opensearch');
+
 Route::get('/opds-guide', [OpdsController::class, 'guide'])->name('opds.guide');
 
 Route::get('/learn/azerbaijani', [LessonController::class, 'index'])->name('lessons.index');
