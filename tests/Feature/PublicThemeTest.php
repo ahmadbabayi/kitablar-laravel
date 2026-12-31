@@ -95,14 +95,16 @@ class PublicThemeTest extends TestCase
         $this->assertStringContainsString('@variant dark', $css);
     }
 
-    public function test_admin_panel_keeps_device_theming_and_has_no_public_theme_control(): void
+    public function test_admin_panel_uses_the_shared_theme_and_control(): void
     {
         $response = $this->actingAs($this->adminUser())->get(route('admin.dashboard'));
 
         $response->assertOk();
-        $response->assertDontSee('data-theme', false);
-        $response->assertDontSee('data-theme-control', false);
-        $response->assertDontSee('kitablar-theme', false);
+        // The admin panel now shares the public theme: dark by default, the
+        // same Dark / Light / System control, and the same storage key.
+        $response->assertSee('data-theme="dark"', false);
+        $response->assertSee('data-theme-control', false);
+        $response->assertSee('kitablar-theme', false);
     }
 
     public function test_reader_frame_is_not_touched_by_the_public_theme(): void

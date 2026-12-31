@@ -5,22 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>@yield('title', 'Kitablar')</title>
-    <script>
-        // Apply the remembered theme before first paint so a dark visit never
-        // flashes light. Dark is the default when nothing valid is stored.
-        (function () {
-            var preference = 'dark';
-            try {
-                var stored = window.localStorage.getItem('kitablar-theme');
-                if (stored === 'dark' || stored === 'light' || stored === 'system') {
-                    preference = stored;
-                }
-            } catch (error) {
-                preference = 'dark';
-            }
-            document.documentElement.setAttribute('data-theme', preference);
-        })();
-    </script>
+    @include('partials.theme-bootstrap')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100">
@@ -51,23 +36,7 @@
                     <a href="{{ route('register') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Register</a>
                 @endauth
 
-                <div
-                    class="inline-flex items-center gap-0.5 rounded-md border border-stone-300 p-0.5 dark:border-stone-700"
-                    role="group"
-                    aria-label="Theme"
-                    data-theme-control
-                >
-                    @foreach (['dark' => 'Dark', 'light' => 'Light', 'system' => 'System'] as $value => $label)
-                        <button
-                            type="button"
-                            data-theme-option="{{ $value }}"
-                            aria-pressed="{{ $value === 'dark' ? 'true' : 'false' }}"
-                            class="rounded px-2 py-1 text-xs font-medium text-stone-600 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-stone-300 dark:hover:bg-stone-800"
-                        >
-                            {{ $label }}
-                        </button>
-                    @endforeach
-                </div>
+                @include('partials.theme-control')
             </nav>
         </div>
     </header>

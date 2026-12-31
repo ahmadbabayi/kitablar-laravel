@@ -5,10 +5,11 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
-/* Public theming: dark is the default and an explicit choice wins. An element
-   with no `data-theme` ancestor (the admin panel and the EPUB reader frame)
-   keeps following the device preference, so their rendering is unchanged. The
-   public layout writes `data-theme` before first paint. */
+/* Shared theming: dark is the default and an explicit choice wins. Both the
+   public layout and the admin layout write `data-theme` before first paint.
+   An element with no `data-theme` ancestor (the EPUB reader frame and the OPDS
+   responses) keeps following the device preference, so their rendering is
+   unchanged. */
 @custom-variant dark {
     &:where([data-theme='dark'], [data-theme='dark'] *) {
         @slot;
@@ -51,8 +52,8 @@
         outline-offset: 2px;
     }
 
-    /* Keep native form controls and scrollbars in step with the chosen theme.
-       Admin has no `data-theme` and keeps its `color-scheme: light dark` meta. */
+    /* Keep native form controls and scrollbars in step with the chosen theme,
+       in the public site and the admin panel alike. */
     html[data-theme='dark'] {
         color-scheme: dark;
     }
@@ -241,8 +242,8 @@
 }
 
 /* The theme control reflects the active preference before the bundle runs.
-   Left unlayered so it wins over the button utilities; admin never matches
-   because it has no `data-theme`. */
+   Left unlayered so it wins over the button utilities. It applies to the
+   shared control in both the public site and the admin panel. */
 html[data-theme='dark'] [data-theme-option='dark'],
 html[data-theme='light'] [data-theme-option='light'],
 html[data-theme='system'] [data-theme-option='system'] {
