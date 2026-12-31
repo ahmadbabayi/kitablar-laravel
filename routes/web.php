@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Account\FavoriteController as AccountFavoriteController;
 use App\Http\Controllers\Account\SubmissionController as AccountSubmissionController;
+use App\Http\Controllers\Admin\AuthorController;
 use App\Http\Controllers\Admin\BookController as AdminBookController;
 use App\Http\Controllers\Admin\CalibreImportController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -195,6 +196,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('books/{book:id}/files', [AdminBookController::class, 'storeFile'])->whereNumber('book')->name('books.files.store');
     Route::get('books/{book:id}/images/create', [AdminBookController::class, 'createImage'])->whereNumber('book')->name('books.images.create');
     Route::post('books/{book:id}/images', [AdminBookController::class, 'storeImage'])->whereNumber('book')->name('books.images.store');
+
+    Route::get('authors', [AuthorController::class, 'index'])->name('authors.index');
+    Route::get('authors/create', [AuthorController::class, 'create'])->name('authors.create');
+    Route::post('authors', [AuthorController::class, 'store'])->name('authors.store');
+    Route::get('authors/{author}/edit', [AuthorController::class, 'edit'])->whereNumber('author')->name('authors.edit');
+    Route::put('authors/{author}', [AuthorController::class, 'update'])->whereNumber('author')->name('authors.update');
+    Route::get('authors/{author}/delete', [AuthorController::class, 'confirmDelete'])->whereNumber('author')->name('authors.delete');
+    Route::delete('authors/{author}', [AuthorController::class, 'destroy'])->whereNumber('author')->name('authors.destroy');
 
     Route::get('calibre-import', [CalibreImportController::class, 'index'])->name('calibre-import.index');
     Route::get('calibre-import/preview', [CalibreImportController::class, 'index'])->name('calibre-import.preview');

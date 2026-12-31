@@ -56,6 +56,10 @@
         <input type="checkbox" name="allow_comments" value="1" @checked(old('allow_comments', $book->allow_comments)) class="rounded border-stone-300">
         Allow comments
     </label>
+
+    @isset($authorField)
+        @include('admin.books.partials.author-field')
+    @endisset
 </div>
 
 <div class="mt-6 flex flex-wrap gap-3">

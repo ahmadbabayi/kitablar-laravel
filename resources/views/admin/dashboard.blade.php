@@ -15,6 +15,7 @@
             ['Deleted books', $deletedBookCount, route('admin.books.index', ['status' => 'deleted'])],
             ['Users', $userCount, route('admin.users.index')],
             ['Active admins', $activeAdminCount, route('admin.users.index', ['role' => 'admin'])],
+            ['Authors', $authorCount, route('admin.authors.index')],
             ['Book files', $fileCount, route('admin.files.index', ['type' => 'file'])],
             ['Images', $imageCount, route('admin.files.index', ['type' => 'cover'])],
             ['Unread messages', $unreadMessages, route('admin.messages.index', ['status' => 'unread'])],

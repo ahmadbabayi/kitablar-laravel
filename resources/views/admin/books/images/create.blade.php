@@ -16,7 +16,7 @@
         <div class="grid gap-5">
             <div>
                 <label for="upload" class="block text-sm font-medium">Image</label>
-                <input id="upload" name="upload" type="file" accept="image/*" required class="mt-1 block w-full text-sm">
+                <input id="upload" name="upload" type="file" accept="image/*" required class="file-input">
                 <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
                     JPG, PNG, GIF, WEBP or AVIF up to 10 MB.
                 </p>

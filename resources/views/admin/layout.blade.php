@@ -29,6 +29,7 @@
                 @foreach ([
                     'admin.dashboard' => 'Dashboard',
                     'admin.books.index' => 'Books',
+                    'admin.authors.index' => 'Authors',
                     'admin.calibre-import.index' => 'Calibre import',
                     'admin.submissions.index' => 'Submissions',
                     'admin.users.index' => 'Users',

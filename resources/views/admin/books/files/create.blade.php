@@ -15,7 +15,7 @@
         <div class="grid gap-5">
             <div>
                 <label for="upload" class="block text-sm font-medium">File</label>
-                <input id="upload" name="upload" type="file" required class="mt-1 block w-full text-sm">
+                <input id="upload" name="upload" type="file" required class="file-input">
                 <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
                     PDF, EPUB, DOC, TXT or HTML up to 50 MB. Executables are rejected.
                 </p>

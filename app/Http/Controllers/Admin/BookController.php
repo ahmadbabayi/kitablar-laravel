@@ -7,12 +7,14 @@ use App\Models\Book;
 use App\Models\BookFile;
 use App\Models\Language;
 use App\Services\Admin\AuditLogger;
+use App\Services\Admin\BookAuthorService;
 use App\Services\Admin\ManagedFileService;
 use App\Services\Telegram\TelegramBookSender;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -20,6 +22,7 @@ class BookController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $audit,
+        private readonly BookAuthorService $bookAuthors,
         private readonly ManagedFileService $files,
         private readonly TelegramBookSender $telegram,
     ) {
@@ -238,39 +241,106 @@ class BookController extends Controller
             ->with('status', 'Supplementary image uploaded.');
     }
 
-    public function edit(Book $book): View
+    public function edit(Request $request, Book $book): View
     {
+        // A previously submitted value wins, so a failed save keeps the text
+        // the admin typed instead of resetting it to the stored authors. A
+        // blank value is also preserved: an empty string clears the field on
+        // purpose, so it must not snap back to the stored names.
+        $oldInput = $request->session()->getOldInput();
+        $hasOldAuthors = is_array($oldInput) && array_key_exists('authors', $oldInput);
+        $oldAuthors = $hasOldAuthors ? $oldInput['authors'] : null;
+
+        $authorsText = $hasOldAuthors
+            ? (is_string($oldAuthors) ? $oldAuthors : '')
+            : $this->bookAuthors->prefilled($book);
+
         return view('admin.books.edit', [
             'book' => $book,
             'languages' => $this->languages(),
+            'authorField' => $authorsText,
+            'authorAmbiguity' => $this->bookAuthors->ambiguities($book, $authorsText),
         ]);
     }
 
     public function update(Request $request, Book $book): RedirectResponse
     {
         $data = $this->validated($request, $book);
-        $oldStatus = $book->status;
 
-        if ($book->isMemberSubmission() && $data['status'] === 'published') {
-            // Do not trust the route-bound model's review state. A member edit
-            // may have moved the submission back to pending after this request
-            // resolved the model, so guard publication in the UPDATE itself.
-            $updated = Book::query()
-                ->whereKey($book->id)
-                ->where('is_member_submission', true)
-                ->where('review_status', Book::REVIEW_APPROVED)
-                ->whereNull('removed_at')
-                ->update(array_merge($data, ['updated_at' => now()]));
+        // A request without the Authors field leaves the current assignments
+        // alone. A present but blank field is an explicit clear, and it only
+        // removes this book's links; people records are never deleted. The
+        // middleware turns an empty field into null, which is still a clear.
+        $authorPlan = null;
 
-            if ($updated === 0) {
+        if ($request->has('authors')) {
+            $rawAuthors = $request->input('authors');
+
+            if ($rawAuthors === null) {
+                $rawAuthors = '';
+            } elseif (! is_string($rawAuthors)) {
                 return back()
-                    ->withErrors(['status' => 'Approve this member submission from the review queue before publishing it.'])
+                    ->withErrors(['authors' => 'The Authors field must be plain text.'])
                     ->withInput();
             }
 
-            $book->refresh();
-        } else {
-            $book->update($data);
+            $rawChoices = $request->input('author_choice');
+            $choices = is_array($rawChoices) ? $rawChoices : [];
+
+            $plan = $this->bookAuthors->plan($book, $rawAuthors, $choices);
+
+            if ($plan['error'] !== null) {
+                return back()
+                    ->withErrors(['authors' => $plan['error']])
+                    ->withInput();
+            }
+
+            $authorPlan = $plan['items'];
+        }
+
+        $oldStatus = $book->status;
+        $blockedPublication = false;
+        $authorsChanged = false;
+
+        // The book fields, any new person records and the author assignments
+        // are committed together, so a rejected request leaves nothing behind.
+        DB::transaction(function () use ($book, $data, $authorPlan, &$blockedPublication, &$authorsChanged): void {
+            if ($book->isMemberSubmission() && $data['status'] === 'published') {
+                // Do not trust the route-bound model's review state. A member
+                // edit may have moved the submission back to pending after this
+                // request resolved the model, so guard publication in the
+                // UPDATE itself.
+                $updated = Book::query()
+                    ->whereKey($book->id)
+                    ->where('is_member_submission', true)
+                    ->where('review_status', Book::REVIEW_APPROVED)
+                    ->whereNull('removed_at')
+                    ->update(array_merge($data, ['updated_at' => now()]));
+
+                if ($updated === 0) {
+                    $blockedPublication = true;
+
+                    return;
+                }
+
+                $book->refresh();
+            } else {
+                $book->update($data);
+            }
+
+            if ($authorPlan !== null) {
+                $authorsChanged = $this->bookAuthors->apply($book, $authorPlan);
+            }
+        });
+
+        if ($blockedPublication) {
+            return back()
+                ->withErrors(['status' => 'Approve this member submission from the review queue before publishing it.'])
+                ->withInput();
+        }
+
+        if ($authorsChanged) {
+            $this->audit->record('book.authors_updated', $book, ['count' => $book->authors()->count()]);
         }
 
         $this->audit->record('book.updated', $book, ['status' => $book->status]);
