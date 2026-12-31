@@ -35,7 +35,7 @@ class CatalogueSearchTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('for="catalogue-search"', false);
-        $response->assertSee('Search the catalogue');
+        $response->assertSee('Search books');
         $response->assertSee('name="q"', false);
         $response->assertSee('value="Searchable Book"', false);
         $response->assertSee('dir="auto"', false);

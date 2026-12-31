@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Catalogue — Kitablar')
+@section('title', 'Books — Kitablar')
 
 @section('content')
     <div class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Catalogue</h1>
+            <h1 class="text-3xl font-bold tracking-tight">Books</h1>
             <p class="mt-1 text-stone-600 dark:text-stone-400">
-                Published books available in this local collection.
+                Browse and search all books available in the library.
             </p>
         </div>
         <p class="text-sm text-stone-500 dark:text-stone-400" @if ($searchActive) dir="auto" @endif>
@@ -31,7 +31,7 @@
         @if ($selectedAuthor)
             <input type="hidden" name="author" value="{{ $selectedAuthor->id }}">
         @endif
-        <p class="text-sm font-medium">Search the catalogue</p>
+        <p class="text-sm font-medium">Search books</p>
         <p id="catalogue-search-help" class="mt-1 text-sm text-stone-600 dark:text-stone-400">
             Search titles, authors and translators. Matching is literal and script-specific.
         </p>

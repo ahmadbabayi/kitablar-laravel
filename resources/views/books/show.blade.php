@@ -31,7 +31,7 @@
 @section('content')
     <nav class="mb-6 text-sm" aria-label="Breadcrumb">
         <a href="{{ route('books.index') }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">
-            Catalogue
+            Books
         </a>
         <span class="mx-2 text-stone-400" aria-hidden="true">/</span>
         <span class="text-stone-600 dark:text-stone-400">{{ $book->title }}</span>
@@ -44,6 +44,44 @@
 
         <div class="min-w-0">
             <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{{ $book->title }}</h1>
+
+            @php
+                $shareUrl = route('books.show', $book->slug);
+                $shareAuthorNames = $book->authors->pluck('name')->join(', ');
+                $shareText = $book->title.($shareAuthorNames !== '' ? ' — '.$shareAuthorNames : '');
+                $telegramShareUrl = 'https://t.me/share/url?url='.rawurlencode($shareUrl).'&text='.rawurlencode($shareText);
+                $xShareUrl = 'https://twitter.com/intent/tweet?text='.rawurlencode($shareText).'&url='.rawurlencode($shareUrl);
+            @endphp
+            <div class="mt-4 flex flex-wrap items-center gap-2" data-copy-group>
+                <button
+                    type="button"
+                    data-copy-target="book-share-url"
+                    aria-label="Copy link to this book"
+                    class="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800"
+                >
+                    Copy link
+                </button>
+                <a
+                    href="{{ $telegramShareUrl }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Share on Telegram"
+                    class="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800"
+                >
+                    Telegram
+                </a>
+                <a
+                    href="{{ $xShareUrl }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Share on X"
+                    class="inline-flex items-center rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-stone-700 dark:hover:bg-stone-800"
+                >
+                    X
+                </a>
+                <input id="book-share-url" type="text" readonly tabindex="-1" aria-hidden="true" value="{{ $shareUrl }}" class="sr-only">
+                <span data-copy-status aria-live="polite" class="text-xs text-emerald-700 dark:text-emerald-400"></span>
+            </div>
 
             <dl class="mt-6 grid gap-4 sm:grid-cols-2">
                 @if ($book->authors->isNotEmpty())
@@ -174,4 +212,19 @@
             </section>
         </div>
     </article>
+
+    @if ($relatedBooks->isNotEmpty())
+        <section class="mt-12 border-t border-stone-200 pt-8 dark:border-stone-800" aria-labelledby="related-heading">
+            <h2 id="related-heading" class="text-2xl font-bold tracking-tight">Related books</h2>
+            <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">More books you may like</p>
+
+            <ul role="list" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+                @foreach ($relatedBooks as $relatedBook)
+                    <li>
+                        @include('books.partials.card', ['book' => $relatedBook])
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 @endsection

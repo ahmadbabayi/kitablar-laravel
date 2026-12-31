@@ -7,7 +7,7 @@
 @section('content')
     <div dir="{{ $book->direction() }}" lang="{{ $book->htmlLang() }}">
         <nav class="mb-4 text-sm" aria-label="Breadcrumb">
-            <a href="{{ route('books.index') }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Catalogue</a>
+            <a href="{{ route('books.index') }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">Books</a>
             <span class="mx-2 text-stone-400" aria-hidden="true">/</span>
             <a href="{{ route('books.show', $book->slug) }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">{{ $book->title }}</a>
             <span class="mx-2 text-stone-400" aria-hidden="true">/</span>

@@ -10,7 +10,9 @@ use App\Models\Person;
 use App\Models\Tag;
 use App\Services\Catalog\PrivateAssetLocator;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class CatalogController extends Controller
 {
@@ -234,10 +236,63 @@ class CatalogController extends Controller
         return view('books.show', [
             'book' => $book,
             'readableEpub' => $readableEpub,
+            'relatedBooks' => $this->relatedBooks($book),
             'isFavorited' => auth()->check() && BookFavorite::query()
                 ->where('user_id', auth()->id())
                 ->where('book_id', $book->id)
                 ->exists(),
         ]);
+    }
+
+    /**
+     * Up to six other published books, preferring the same author, then the
+     * same language, and finally the most recent additions as a fallback.
+     * The current book and any earlier picks are excluded so there are no
+     * duplicates and no placeholder section when nothing else exists.
+     */
+    private function relatedBooks(Book $book): Collection
+    {
+        $relations = ['language', 'authors', 'cover', 'files'];
+        $related = collect();
+
+        $authorIds = $book->authors->pluck('id');
+
+        if ($authorIds->isNotEmpty()) {
+            $related = Book::query()
+                ->published()
+                ->where('id', '!=', $book->getKey())
+                ->whereHas('authors', fn (Builder $authors) => $authors->whereIn('people.id', $authorIds))
+                ->with($relations)
+                ->recentlyUpdated()
+                ->limit(6)
+                ->get();
+        }
+
+        if ($related->count() < 6 && $book->language_id !== null) {
+            $related = $related->concat(
+                Book::query()
+                    ->published()
+                    ->where('language_id', $book->language_id)
+                    ->whereNotIn('id', $related->pluck('id')->push($book->getKey()))
+                    ->with($relations)
+                    ->recentlyUpdated()
+                    ->limit(6 - $related->count())
+                    ->get()
+            );
+        }
+
+        if ($related->count() < 6) {
+            $related = $related->concat(
+                Book::query()
+                    ->published()
+                    ->whereNotIn('id', $related->pluck('id')->push($book->getKey()))
+                    ->with($relations)
+                    ->recentlyUpdated()
+                    ->limit(6 - $related->count())
+                    ->get()
+            );
+        }
+
+        return $related->unique('id')->take(6)->values();
     }
 }
