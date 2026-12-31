@@ -53,6 +53,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('admin.authors.books', $author->id) }}" class="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">View books</a>
                                 <a href="{{ route('admin.authors.edit', $author->id) }}" class="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Edit</a>
                                 <a href="{{ route('admin.authors.delete', $author->id) }}" class="rounded-md border border-red-300 px-2 py-1 text-xs text-red-800 hover:bg-red-50 dark:border-red-800 dark:text-red-200 dark:hover:bg-red-950">Delete</a>
                             </div>

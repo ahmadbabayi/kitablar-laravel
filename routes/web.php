@@ -201,6 +201,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('authors/create', [AuthorController::class, 'create'])->name('authors.create');
     Route::post('authors', [AuthorController::class, 'store'])->name('authors.store');
     Route::get('authors/{author}/edit', [AuthorController::class, 'edit'])->whereNumber('author')->name('authors.edit');
+    Route::get('authors/{author}/books', [AuthorController::class, 'books'])->whereNumber('author')->name('authors.books');
     Route::put('authors/{author}', [AuthorController::class, 'update'])->whereNumber('author')->name('authors.update');
     Route::get('authors/{author}/delete', [AuthorController::class, 'confirmDelete'])->whereNumber('author')->name('authors.delete');
     Route::delete('authors/{author}', [AuthorController::class, 'destroy'])->whereNumber('author')->name('authors.destroy');

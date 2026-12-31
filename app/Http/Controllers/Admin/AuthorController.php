@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Book;
 use App\Models\Person;
 use App\Services\Admin\AuditLogger;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +66,27 @@ class AuthorController extends Controller
     public function create(): View
     {
         return view('admin.authors.create', ['author' => new Person]);
+    }
+
+    public function books(Person $author): View
+    {
+        // Restrict to books where this exact person is linked on book_person
+        // with role = 'author'. The authors() relation already applies the
+        // role pivot, so translator-only or other-role links never appear. The
+        // search is by Person ID (not name), keeping same-named people apart.
+        // Trashed books are included so the list reflects every author link.
+        $books = Book::query()
+            ->withTrashed()
+            ->with('language')
+            ->whereHas('authors', fn (EloquentBuilder $people) => $people->where('people.id', $author->id))
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->paginate(25);
+
+        return view('admin.authors.books', [
+            'author' => $author,
+            'books' => $books,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
