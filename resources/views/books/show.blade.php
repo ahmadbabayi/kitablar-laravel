@@ -2,6 +2,32 @@
 
 @section('title', $book->title.' — Kitablar')
 
+@section('meta')
+    @php
+        $authorNames = $book->authors->pluck('name')->join(', ');
+        $bookDescription = trim(
+            $book->title
+            .($authorNames !== '' ? ' by '.$authorNames : '')
+            .($book->language ? ' ('.$book->language->label.')' : '')
+            .' — read online or download from Kitablar.'
+        );
+        $ogImage = $book->hasCover()
+            ? route('books.cover', $book->slug)
+            : url('images/og-cover.jpg');
+    @endphp
+    <meta name="description" content="{{ $bookDescription }}">
+    <meta property="og:title" content="{{ $book->title }} — Kitablar">
+    <meta property="og:description" content="{{ $bookDescription }}">
+    <meta property="og:type" content="book">
+    <meta property="og:url" content="{{ route('books.show', $book->slug) }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $book->title }} — Kitablar">
+    <meta name="twitter:description" content="{{ $bookDescription }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+    <link rel="canonical" href="{{ route('books.show', $book->slug) }}">
+@endsection
+
 @section('content')
     <nav class="mb-6 text-sm" aria-label="Breadcrumb">
         <a href="{{ route('books.index') }}" class="rounded-sm text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-emerald-400">

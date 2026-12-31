@@ -40,9 +40,12 @@
         @endif
 
         @if ($formats->isNotEmpty())
-            <p class="mt-auto pt-3 text-xs font-medium text-stone-500 dark:text-stone-400">
-                Available: {{ $formats->join(', ') }}
-            </p>
+            <ul role="list" class="mt-auto flex flex-wrap items-center gap-1.5 pt-3 text-xs font-medium text-stone-600 dark:text-stone-300">
+                <li class="sr-only">Available formats:</li>
+                @foreach ($formats as $format)
+                    <li class="rounded border border-stone-300 px-1.5 py-0.5 dark:border-stone-600">{{ $format }}</li>
+                @endforeach
+            </ul>
         @endif
     </div>
 </article>

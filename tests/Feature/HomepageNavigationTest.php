@@ -38,7 +38,7 @@ class HomepageNavigationTest extends TestCase
         $response->assertSee('name="q"', false);
         $response->assertSee('Browse all books');
         $response->assertSee(route('books.index'), false);
-        $response->assertSee('Recent in the catalogue.');
+        $response->assertSee('Latest additions');
     }
 
     public function test_login_link_is_shown_to_guests_and_hidden_after_login(): void
@@ -170,8 +170,8 @@ class HomepageNavigationTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('Recent in the catalogue.');
-        $response->assertSee('This is not a publication date.');
+        $response->assertSee('Latest additions');
+        $response->assertSee('Latest additions to the library');
         $response->assertSee('Newest Update');
         $response->assertSee('Oldest Update');
         $response->assertDontSee('Draft Update');

@@ -5,8 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>@yield('title', 'Kitablar')</title>
+    @section('meta')
+        <meta name="description" content="Kitablar is a free digital library. Search, read online and download books in Azerbaijani, Persian, Turkish and English.">
+        <meta property="og:title" content="@yield('title', 'Kitablar')">
+        <meta property="og:description" content="Search, read online and download books in Azerbaijani, Persian, Turkish and English.">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:image" content="{{ url('images/og-cover.jpg') }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="@yield('title', 'Kitablar')">
+        <meta name="twitter:description" content="Search, read online and download books in Azerbaijani, Persian, Turkish and English.">
+        <meta name="twitter:image" content="{{ url('images/og-cover.jpg') }}">
+        <link rel="canonical" href="{{ url()->current() }}">
+    @show
     @include('partials.theme-bootstrap')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 </head>
 <body class="min-h-screen bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100">
     <a href="#main" class="skip-link">Skip to content</a>
@@ -18,7 +32,7 @@
             </a>
             <nav aria-label="Primary" class="flex flex-wrap items-center gap-4 text-sm">
                 <a href="{{ route('home') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Home</a>
-                <a href="{{ route('books.index') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Catalogue</a>
+                <a href="{{ route('books.index') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Books</a>
                 @if (Route::has('contact.show'))
                     <a href="{{ route('contact.show') }}" class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">Contact</a>
                 @endif
@@ -58,7 +72,8 @@
                         <img src="{{ asset('images/telegram.png') }}" alt="" width="16" height="16" class="h-4 w-4">
                     </a>
                 </nav>
-                <p class="mt-3">Books and files are served privately from this catalogue.</p>
+                <p class="mt-3">A free digital library of books in Azerbaijani, Persian, Turkish and English — read online or download.</p>
+                <p class="mt-2">© 2026 Kitablar</p>
             </div>
         </footer>
     @endif
