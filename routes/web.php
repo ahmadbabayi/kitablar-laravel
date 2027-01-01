@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\MessageController as AdminMessageController;
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\SubmissionController as AdminSubmissionController;
+use App\Http\Controllers\Admin\ToolsController as AdminToolsController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -238,6 +239,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('files/{kind}/{id}/replace', [AdminFileController::class, 'replace'])->where('kind', 'file|cover|gallery|thumbnail')->whereNumber('id')->name('files.replace');
     Route::get('files/{kind}/{id}/preview', [AdminFileController::class, 'preview'])->where('kind', 'file|cover|gallery|thumbnail')->whereNumber('id')->name('files.preview');
     Route::get('files/{kind}/{id}/download', [AdminFileController::class, 'download'])->where('kind', 'file|cover|gallery|thumbnail')->whereNumber('id')->name('files.download');
+
+    Route::get('tools', [AdminToolsController::class, 'index'])->name('tools.index');
+    Route::post('tools/sitemap', [AdminToolsController::class, 'generateSitemap'])
+        ->middleware('throttle:sitemap')
+        ->name('tools.sitemap.generate');
 
     Route::get('messages', [AdminMessageController::class, 'index'])->name('messages.index');
     Route::get('messages/{message}', [AdminMessageController::class, 'show'])->whereNumber('message')->name('messages.show');

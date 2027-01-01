@@ -2,48 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Book;
+use App\Services\Sitemap\SitemapGenerator;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
 {
-    /**
-     * Canonical public origin. The site is always served from this host, so the
-     * sitemap stays on production URLs even when APP_URL points at a local
-     * development address.
-     */
-    private const BASE_URL = 'https://kitablar.com';
+    public function __construct(private readonly SitemapGenerator $sitemap)
+    {
+    }
 
+    /**
+     * Dynamic fallback for GET /sitemap.xml. It reuses the exact same URL
+     * builder as the static file, so both always agree. When the static
+     * public/sitemap.xml exists the web server serves it directly and this
+     * route is never reached.
+     */
     public function index(): Response
     {
-        $generatedAt = now()->toAtomString();
-
-        $urls = [
-            ['loc' => self::BASE_URL.'/', 'lastmod' => $generatedAt],
-            ['loc' => self::BASE_URL.'/books', 'lastmod' => $generatedAt],
-            ['loc' => self::BASE_URL.'/contact', 'lastmod' => $generatedAt],
-            ['loc' => self::BASE_URL.'/opds-guide', 'lastmod' => $generatedAt],
-        ];
-
-        foreach (Book::query()->published()->select(['id', 'slug', 'updated_at'])->orderBy('id')->cursor() as $book) {
-            $urls[] = [
-                'loc' => self::BASE_URL.'/books/'.rawurlencode($book->slug),
-                'lastmod' => ($book->updated_at ?? now())->toAtomString(),
-            ];
-        }
-
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
-        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
-
-        foreach ($urls as $url) {
-            $xml .= '  <url>'."\n";
-            $xml .= '    <loc>'.htmlspecialchars($url['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8').'</loc>'."\n";
-            $xml .= '    <lastmod>'.htmlspecialchars($url['lastmod'], ENT_XML1 | ENT_QUOTES, 'UTF-8').'</lastmod>'."\n";
-            $xml .= '  </url>'."\n";
-        }
-
-        $xml .= '</urlset>'."\n";
-
-        return response($xml, 200, ['Content-Type' => 'application/xml']);
+        return response($this->sitemap->xml(), 200, ['Content-Type' => 'application/xml']);
     }
 }

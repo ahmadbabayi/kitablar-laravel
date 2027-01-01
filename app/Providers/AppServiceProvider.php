@@ -45,6 +45,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip());
         });
 
+        RateLimiter::for('sitemap', function (Request $request): Limit {
+            return Limit::perMinute(5)->by('sitemap:'.($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        });
+
         RateLimiter::for('password-email', function (Request $request): array {
             $email = Str::lower((string) $request->input('email'));
 

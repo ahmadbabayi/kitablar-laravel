@@ -19,6 +19,7 @@
 /public/hot
 /public/storage
 /public/vendor
+/public/sitemap.xml
 /storage/*.key
 /storage/pail
 /vendor

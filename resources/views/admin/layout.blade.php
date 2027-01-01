@@ -37,6 +37,7 @@
                     'admin.users.index' => 'Users',
                     'admin.files.index' => 'Files',
                     'admin.messages.index' => 'Messages',
+                    'admin.tools.index' => 'Tools',
                 ] as $routeName => $label)
                     <a
                         href="{{ route($routeName) }}"
