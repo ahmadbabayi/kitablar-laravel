@@ -1,59 +1,177 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kitablar
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Kitablar** is a free multilingual digital library for books in Azerbaijani (Arabic and Latin scripts), Persian, Turkish and English.
 
-## About Laravel
+Search the collection, read books online, and download them in PDF or EPUB formats.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+🌐 **Live site:** [https://kitablar.com](https://kitablar.com)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Searchable multilingual book catalogue
+- Books in Azerbaijani (Arabic script), Azerbaijani (Latin script), Persian, Turkish and English
+- Online book reader
+- PDF and EPUB downloads
+- Author, language, format and tag filtering
+- Related books on book pages
+- Share and copy-link buttons
+- OPDS support for e-readers and reading apps
+- Dynamic `sitemap.xml` generation
+- SEO-friendly book pages with Open Graph and Twitter metadata
+- Dark, light and system theme support
+- Import books into the site from a local Calibre library
 
-## Learning Laravel
+## Languages and scripts
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Kitablar is intentionally multilingual. Its interface is primarily in English, while book content and metadata may appear in Azerbaijani, Persian, Turkish or English, in the appropriate script for each book.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Tech stack
 
-## Laravel Sponsors
+- **Backend:** Laravel / PHP
+- **Frontend:** Blade templates, HTML, CSS and JavaScript
+- **Database:** MySQL or PostgreSQL, depending on deployment
+- **Book management:** Calibre library import
+- **Deployment:** Standard Laravel hosting / VPS
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Requirements
 
-### Premium Partners
+- PHP version required by the Laravel version used in this repository
+- Composer
+- A supported Laravel database
+- Web server such as Nginx or Apache
+- Calibre, only if you want to prepare or import books from a local Calibre library
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+cd YOUR-REPOSITORY
+```
+
+Install PHP dependencies:
+
+```bash
+composer install
+```
+
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+Generate the application key:
+
+```bash
+php artisan key:generate
+```
+
+Configure your database credentials in `.env`, then run the migrations:
+
+```bash
+php artisan migrate
+```
+
+You may also seed the database if seeders are included:
+
+```bash
+php artisan db:seed
+```
+
+Serve the application locally:
+
+```bash
+php artisan serve
+```
+
+Then open the local URL shown in your terminal.
+
+## Book import from Calibre
+
+Books can first be prepared in a local Calibre library on the administrator's computer. The admin panel provides a one-click import from Calibre into Kitablar.
+
+PDF is currently the primary format. EPUB books created or stored in Calibre can also be imported when the corresponding EPUB file is present in the Calibre library.
+
+> Book files are not included in this source repository. Each deployment must provide its own legally obtained book files and Calibre library.
+
+## OPDS
+
+Kitablar includes OPDS support so compatible e-readers and reading applications can browse and download books from the catalogue.
+
+Deployment-specific OPDS URLs should be configured according to the site's routes and public domain.
+
+## Project structure
+
+```text
+app/                  Laravel application code
+bootstrap/            Application bootstrap files
+config/               Configuration files
+database/             Migrations, seeders and factories
+public/               Public assets, including the Open Graph image
+resources/views/      Blade templates
+routes/               Web and other route definitions
+tests/                Automated tests
+```
+
+## Testing
+
+Run the test suite with:
+
+```bash
+php artisan test
+```
+
+## Deployment notes
+
+- Set the correct `APP_URL` for production.
+- Run migrations before serving traffic:
+
+```bash
+php artisan migrate --force
+```
+
+- Optimise Laravel for production when appropriate:
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+- Make sure `storage` and `bootstrap/cache` are writable by the web server.
+- Keep `.env`, uploaded book files, logs and local Calibre data outside public version control.
+
+## Security and private files
+
+Do not commit any of the following to Git:
+
+- `.env`
+- database credentials or API keys
+- private book files
+- local Calibre libraries
+- logs
+- uploaded user files
+- generated caches
 
 ## Contributing
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Issues and pull requests are welcome.
 
-## Code of Conduct
+Before opening a pull request:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. Create a focused branch.
+2. Keep changes consistent with the existing Laravel and Blade structure.
+3. Run the relevant tests.
+4. Avoid unrelated refactoring.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Add the project's license here before publishing the repository. For example:
+
+```text
+This project is licensed under the MIT License.
+```
+
+Remove or replace that line if a different license applies. Source-code licensing does not grant rights to any books or files managed by a particular Kitablar deployment.
