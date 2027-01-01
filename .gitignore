@@ -36,3 +36,5 @@ opencode.json
 *.sql.gz
 /storage/app/private/*
 !/storage/app/private/.gitignore
+!/storage/app/private/calibre-import/
+!/storage/app/private/calibre-import/.gitkeep

@@ -1,2 +1,5 @@
+
 *
 !.gitignore
+!calibre-import/
+!calibre-import/.gitkeep
